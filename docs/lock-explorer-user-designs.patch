@@ -1,0 +1,89 @@
+diff --git i/Editor.qml w/Editor.qml
+index 02aef88..2129b3d 100644
+--- i/Editor.qml
++++ w/Editor.qml
+@@ -206,6 +206,7 @@ Item {
+               anchors.fill: parent
+               designId: editor.design ? editor.design.id : ""
+               revision: editor.service ? editor.service.designsRevision : 0
++              userDesigns: editor.service ? editor.service.userDesignList : []
+               backgroundPath: editor.service ? editor.service.backgroundPath : ""
+               backgroundVersion: editor.service ? editor.service.backgroundVersion : 0
+               fingerprintConfigured: editor.service ? editor.service.fingerprintConfigured : false
+diff --git i/Explorer.qml w/Explorer.qml
+index c4856c6..733028d 100644
+--- i/Explorer.qml
++++ w/Explorer.qml
+@@ -695,6 +695,7 @@ Item {
+                   anchors.fill: parent
+                   designId: cell.modelData.id
+                   revision: root.service ? root.service.designsRevision : 0
++                  userDesigns: root.service ? root.service.userDesignList : []
+                   backgroundPath: root.service ? root.service.backgroundPath : ""
+                   backgroundVersion: root.service ? root.service.backgroundVersion : 0
+                   avatarPath: root.service ? root.service.avatarPath : ""
+@@ -998,6 +999,7 @@ Item {
+         anchors.fill: parent
+         designId: root.selectedDesign ? root.selectedDesign.id : Designs.DEFAULT_ID
+         revision: root.service ? root.service.designsRevision : 0
++        userDesigns: root.service ? root.service.userDesignList : []
+         backgroundPath: root.service ? root.service.backgroundPath : ""
+         backgroundVersion: root.service ? root.service.backgroundVersion : 0
+         fingerprintConfigured: root.service ? root.service.fingerprintConfigured : false
+diff --git i/LockHost.qml w/LockHost.qml
+index df1c0fe..59fa2c1 100644
+--- i/LockHost.qml
++++ w/LockHost.qml
+@@ -26,8 +26,15 @@ Item {
+   signal clearFailureRequested()
+   signal wakeRequested()
+ 
++  // User designs as the service scanned them. Designs.js can be loaded under
++  // more than one URL (file:// for the service, qs:// here), and each load
++  // gets its own copy of the library, so Designs.USER may be empty here even
++  // after the service filled its own. Resolve user designs from this list.
++  property var userDesigns: []
+   readonly property var design: {
+     var r = revision
++    var list = userDesigns || []
++    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === designId) return list[i]
+     return Designs.resolve(designId)
+   }
+   readonly property bool isUserDesign: design && design.path ? true : false
+diff --git i/Service.qml w/Service.qml
+index 291fcc9..d0b6ecb 100644
+--- i/Service.qml
++++ w/Service.qml
+@@ -186,6 +186,8 @@ Item {
+ 
+   readonly property string userDesignsDir: home + "/.config/omarchy/lock-designs"
+   property int designsRevision: 0
++  // The scanned user designs, handed to every LockHost (see LockHost.userDesigns).
++  property var userDesignList: []
+ 
+   function rescanUserDesigns() {
+     if (!userDesignsProc.running) userDesignsProc.running = true
+@@ -660,6 +662,7 @@ done
+           fadeIn: true
+           designId: root.showsInput(lockSurface.screen) ? root.designId : "companion"
+           revision: root.designsRevision
++          userDesigns: root.userDesignList
+           backgroundPath: root.backgroundPath
+           backgroundVersion: root.backgroundVersion
+           avatarPath: root.avatarPath
+@@ -700,6 +703,7 @@ done
+         anchors.fill: parent
+         designId: root.previewDesignId.length > 0 ? root.previewDesignId : root.designId
+         revision: root.designsRevision
++        userDesigns: root.userDesignList
+         backgroundPath: root.backgroundPath
+         backgroundVersion: root.backgroundVersion
+         avatarPath: root.avatarPath
+@@ -783,6 +787,7 @@ done
+         var list = lines.map(function(p) { return Designs.fromUserFile(p.trim()) })
+         var before = JSON.stringify(Designs.USER)
+         Designs.setUser(list)
++        root.userDesignList = list
+         if (JSON.stringify(list) !== before) root.designsRevision += 1
+       }
+     }

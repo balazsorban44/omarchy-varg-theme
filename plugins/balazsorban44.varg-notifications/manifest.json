@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "id": "balazsorban44.varg-notifications",
+  "name": "Varg Notifications",
+  "version": "2.0.0",
+  "author": "balazsorban44",
+  "description": "Notification daemon: grouped stacks, inline actions, Do Not Disturb, and history",
+  "kinds": [
+    "service"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "service": "Service.qml"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.notifications"
+  }
+}

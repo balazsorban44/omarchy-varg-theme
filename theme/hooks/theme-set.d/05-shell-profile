@@ -1,0 +1,163 @@
+#!/bin/bash
+# Per-theme shell profiles (installed by the Varg theme).
+#
+# shell.json is global, but its bar layout and plugin list are really part of
+# a theme's look. This hook keeps one copy of those keys per theme:
+#
+#   ~/.config/omarchy/shell-profiles/<theme-slug>.json   a theme's own profile
+#   ~/.config/omarchy/shell-profiles/default.json        every other theme
+#
+# On each switch it saves the live keys into the profile that was applied,
+# then writes the profile of the theme that is current *now* into shell.json.
+# Every other key (idle, version, anything Omarchy adds later) is shared and
+# never touched. A profile may carry "x-lockDesign": the lock design to switch
+# to over IPC while it is active; the design running before is restored on
+# leaving.
+#
+# Omarchy runs theme-set hooks detached and possibly out of order, so the
+# theme to apply is read from theme.name rather than trusted from $1, and the
+# shell's own asynchronous writes to shell.json are waited out and verified.
+set -uo pipefail
+
+KEYS='["bar","plugins","disabledPlugins","cloneSourceRestores"]'
+SHELL_JSON=${VARG_SHELL_JSON:-$HOME/.config/omarchy/shell.json}
+PROFILES=${VARG_PROFILES_DIR:-$HOME/.config/omarchy/shell-profiles}
+STATE=${VARG_STATE_FILE:-$HOME/.local/state/omarchy/shell-profile}
+THEME_NAME_FILE=${VARG_THEME_NAME_FILE:-$HOME/.local/state/omarchy/current/theme.name}
+# Not -q: quiet mode also swallows the answer to `design`.
+LOCK_CMD=${VARG_LOCK_CMD:-omarchy-shell lock}
+LOCK_TIMEOUT=${VARG_LOCK_TIMEOUT:-2}
+NOTIFY_CMD=${VARG_NOTIFY_CMD:-omarchy-notification-send}
+SETTLE=${VARG_SETTLE:-0.5}
+DESIGN_WAIT=${VARG_DESIGN_WAIT:-3}
+VERIFY_SETTLE=${VARG_VERIFY_SETTLE:-1}
+# Lock Explorer's own default, restored when the running design is unknown.
+LOCK_DEFAULT=card
+LOCK_PLUGIN=io.github.sirjul1337.lock-explorer
+
+slug_arg=${1:-}
+[[ -n $slug_arg && $slug_arg != */* && $slug_arg != .* ]] || exit 0
+[[ -f $PROFILES/default.json ]] || exit 0 # not set up: do nothing
+
+mkdir -p "$(dirname "$STATE")"
+exec 9>"$STATE.flock"
+flock 9
+
+notify() { $NOTIFY_CMD "Theme profile" "$1" >/dev/null 2>&1 || true; }
+lockipc() { timeout "$LOCK_TIMEOUT" $LOCK_CMD "$@" 2>/dev/null; }
+valid() { jq -e 'type == "object"' "$1" >/dev/null 2>&1; }
+write_atomic() { # write_atomic <dest> (content on stdin)
+  local tmp
+  tmp=$(mktemp "$1.XXXXXX") || return 1
+  cat >"$tmp" && mv -f "$tmp" "$1"
+}
+managed_keys() { jq -cS --argjson keys "$KEYS" 'with_entries(select(.key as $k | $keys | index($k)))' "$1"; }
+current_slug() {
+  local name
+  name=$(cat "$THEME_NAME_FILE" 2>/dev/null)
+  [[ $name =~ ^[a-z0-9._-]+$ ]] && echo "$name" || echo "$slug_arg"
+}
+profile_for() { [[ $1 != default && -f $PROFILES/$1.json ]] && echo "$1" || echo default; }
+apply_profile() { # write <profile>'s keys into shell.json, keeping its key order
+  jq --argjson keys "$KEYS" --slurpfile p "$PROFILES/$1.json" '
+    ($p[0] | with_entries(select(.key as $k | $keys | index($k)))) as $prof
+    | (to_entries
+        | map(.key as $k | select(($keys | index($k)) == null or ($prof | has($k))))
+        | map(.key as $k | if ($prof | has($k)) then .value = $prof[$k] else . end)) as $kept
+    | ($kept | map(.key)) as $have
+    | ($kept | from_entries) + ($prof | with_entries(select(.key as $k | $have | index($k) | not)))
+  ' "$SHELL_JSON" | write_atomic "$SHELL_JSON"
+}
+
+if [[ ! -f $SHELL_JSON ]]; then
+  notify "shell.json is missing; bar profile left unchanged."
+  exit 0
+fi
+if ! valid "$SHELL_JSON"; then
+  notify "shell.json is not valid JSON; bar profile left unchanged."
+  exit 0
+fi
+
+prev=$(cat "$STATE" 2>/dev/null || echo default)
+[[ $prev =~ ^[a-z0-9._-]+$ ]] || prev=default
+
+# 1. Save the live keys into the profile applied now (keeping its x- extras).
+#    If that profile was removed, save nothing: never redirect into default.
+if [[ -f $PROFILES/$prev.json ]]; then
+  if ! valid "$PROFILES/$prev.json"; then
+    notify "Profile $prev.json is not valid JSON; bar profile left unchanged."
+    exit 0
+  fi
+  cp -f "$PROFILES/$prev.json" "$PROFILES/.$prev.json.bak"
+  jq --argjson keys "$KEYS" --slurpfile live "$SHELL_JSON" '
+    (with_entries(select(.key | startswith("x-")))) as $extras
+    | ($live[0] | with_entries(select(.key as $k | $keys | index($k)))) + $extras
+  ' "$PROFILES/$prev.json" | write_atomic "$PROFILES/$prev.json"
+  lock_prev=$(jq -r '.["x-lockDesign"] // empty' "$PROFILES/$prev.json")
+else
+  lock_prev=""
+fi
+
+lock_touched=false
+for attempt in 1 2 3; do
+  next=$(profile_for "$(current_slug)")
+  if ! valid "$PROFILES/$next.json"; then
+    notify "Profile $next.json is not valid JSON; bar profile left unchanged."
+    exit 0
+  fi
+  if [[ $prev == "$next" && $lock_touched == false ]]; then
+    echo "$next" | write_atomic "$STATE"
+    exit 0
+  fi
+
+  # 2. Lock design: the incoming profile's own, else the one saved on entry.
+  lock_next=$(jq -r '.["x-lockDesign"] // empty' "$PROFILES/$next.json")
+  want=""
+  if [[ -n $lock_next ]]; then
+    if [[ -z $lock_prev && $lock_touched == false ]]; then
+      current=$(lockipc design)
+      [[ $current =~ ^[a-z0-9-]+$ ]] || current=$LOCK_DEFAULT
+      echo "$current" | write_atomic "$STATE.lock-design"
+    fi
+    want=$lock_next
+  elif [[ -n $lock_prev || $lock_touched == true ]]; then
+    want=$(cat "$STATE.lock-design" 2>/dev/null)
+    [[ $want =~ ^[a-z0-9-]+$ ]] || want=$LOCK_DEFAULT
+  fi
+  if [[ -n $want ]]; then
+    # The lock plugin only learns about new design files on a rescan.
+    lockipc rescanDesigns >/dev/null
+    sleep "$SETTLE"
+    lockipc setDesign "$want" >/dev/null
+    lock_touched=true
+    # setDesign makes the shell rewrite shell.json from its in-memory copy,
+    # which still holds the outgoing profile. Wait for that write to land
+    # (the design shows up in the file) before writing ours over it.
+    deadline=$((SECONDS + ${DESIGN_WAIT%.*} + 1))
+    while ((SECONDS < deadline)); do
+      got=$(jq -r --arg id "$LOCK_PLUGIN" '.plugins[]? | select(.id == $id) | .design // empty' "$SHELL_JSON" 2>/dev/null)
+      [[ $got == "$want" ]] && break
+      sleep 0.1
+    done
+  fi
+  sleep "$SETTLE"
+
+  # The theme may have changed again while we waited: start over.
+  [[ $(profile_for "$(current_slug)") == "$next" ]] || continue
+
+  # 3. Write the incoming profile's keys, keeping shell.json's own key order
+  #    so a round trip is byte-identical.
+  apply_profile "$next" || { notify "Could not write shell.json."; exit 0; }
+  echo "$next" | write_atomic "$STATE"
+
+  # 4. Verify after the shell has had a moment: a late write of its own
+  #    may have put the old keys back.
+  for check in 1 2; do
+    sleep "$VERIFY_SETTLE"
+    want_keys=$(jq -cS --argjson keys "$KEYS" 'with_entries(select(.key as $k | $keys | index($k)))' "$PROFILES/$next.json")
+    [[ $(managed_keys "$SHELL_JSON") == "$want_keys" ]] && break
+    apply_profile "$next"
+  done
+  exit 0
+done
+notify "The theme kept changing; bar profile may need another switch."

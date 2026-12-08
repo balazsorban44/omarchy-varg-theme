@@ -1,0 +1,124 @@
+{
+  "bar": {
+    "id": "balazsorban44.varg-bar",
+    "layout": {
+      "left": [],
+      "right": [],
+      "tray": [],
+      "center": [
+        {
+          "id": "balazsorban44.varg-slab"
+        }
+      ],
+      "centerBegin": [
+        {
+          "id": "omarchy.agents"
+        },
+        {
+          "id": "omarchy.tailscale"
+        },
+        {
+          "id": "io.github.fabean.herdr"
+        },
+        {
+          "id": "flux"
+        },
+        {
+          "id": "balazsorban44.keyboard-minimap"
+        }
+      ],
+      "centerEnd": [
+        {
+          "id": "omarchy.tray"
+        },
+        {
+          "id": "omarchy.bluetooth"
+        },
+        {
+          "id": "omarchy.keyboard-layout"
+        },
+        {
+          "id": "omarchy.weather"
+        },
+        {
+          "id": "omarchy.elsewhen",
+          "cities": [
+            {
+              "name": "Oslo",
+              "zone": "Europe/Oslo"
+            },
+            {
+              "name": "Dubai",
+              "zone": "Asia/Dubai"
+            },
+            {
+              "name": "Tokyo",
+              "zone": "Asia/Tokyo"
+            },
+            {
+              "name": "Los Angeles",
+              "zone": "America/Los_Angeles"
+            },
+            {
+              "name": "New York",
+              "zone": "America/New_York"
+            }
+          ]
+        },
+        {
+          "id": "omarchy.system-update"
+        },
+        {
+          "id": "omarchy.indicators"
+        },
+        {
+          "id": "omarchy.monitor"
+        },
+        {
+          "id": "omarchy.audio"
+        },
+        {
+          "id": "omarchy.network"
+        },
+        {
+          "id": "omarchy.power",
+          "showPercentage": false
+        },
+        {
+          "id": "omarchy.clock",
+          "format": "ddd d MMM",
+          "formatAlt": "d MMMM 'W'ww yyyy",
+          "verticalFormat": "HH\n—\nmm"
+        }
+      ]
+    },
+    "position": "top",
+    "transparent": false
+  },
+  "plugins": [
+    {
+      "id": "io.github.marko-builds.borealis"
+    },
+    {
+      "id": "io.github.sirjul1337.lock-explorer",
+      "design": "my-varg"
+    },
+    {
+      "id": "balazsorban44.varg-notifications"
+    },
+    {
+      "id": "balazsorban44.varg-osd"
+    }
+  ],
+  "disabledPlugins": [
+    "omarchy.lock",
+    "omarchy.notifications",
+    "omarchy.osd"
+  ],
+  "cloneSourceRestores": [
+    "io.github.sirjul1337.lock-explorer",
+    "balazsorban44.varg-notifications",
+    "balazsorban44.varg-osd"
+  ],
+  "x-lockDesign": "my-varg"
+}

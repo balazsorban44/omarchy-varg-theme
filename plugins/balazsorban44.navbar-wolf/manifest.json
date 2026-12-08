@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "balazsorban44.navbar-wolf",
+  "name": "Navbar Wolf",
+  "version": "1.0.0",
+  "author": "balazsorban44 (fork of tallsam navbar-cat)",
+  "license": "MIT",
+  "description": "A wolf that roams the Varg bar and leaps over the slab; fork of Navbar Cat",
+  "kinds": [
+    "panel"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "panel": "Cat.qml"
+  }
+}

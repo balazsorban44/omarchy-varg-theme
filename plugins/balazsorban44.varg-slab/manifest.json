@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "balazsorban44.varg-slab",
+  "name": "Varg Slab",
+  "version": "1.0.0",
+  "author": "balazsorban44",
+  "license": "MIT",
+  "description": "Varg's Monolith slab: rune workspaces, dot-matrix clock, dot meters and one ember live dot",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "Slab.qml" },
+  "barWidget": {
+    "displayName": "Varg slab",
+    "description": "Rune workspaces, dot-matrix clock and dot meters",
+    "category": "Status",
+    "defaultSection": "center"
+  }
+}

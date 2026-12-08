@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "balazsorban44.varg-bar",
+  "name": "Varg Bar",
+  "version": "1.0.0",
+  "author": "balazsorban44",
+  "description": "Varg: a centered Monolith slab with hover wings and glyph strips",
+  "kinds": [
+    "bar"
+  ],
+  "entryPoints": {
+    "bar": "Bar.qml"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.bar"
+  }
+}

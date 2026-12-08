@@ -1,0 +1,24 @@
+#!/bin/bash
+# with-shell-json-restore <cmd...> — run a command that rewrites shell.json as a
+# side effect (omarchy plugin clone/enable, omarchy bar move), then put the
+# file back byte-for-byte and prove it.
+set -uo pipefail
+sj="$HOME/.config/omarchy/shell.json"
+keep=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/shell.json.keep.XXXXXX")
+cp -p "$sj" "$keep"
+want=$(sha256sum <"$keep" | cut -d' ' -f1)
+
+"$@"
+status=$?
+
+# Let the shell finish any write it started in response to the command.
+sleep "${VARG_RESTORE_SETTLE:-1}"
+cp "$keep" "$sj.varg-restore.tmp" && mv -f "$sj.varg-restore.tmp" "$sj"
+got=$(sha256sum <"$sj" | cut -d' ' -f1)
+rm -f "$keep"
+if [[ $got != "$want" ]]; then
+  echo "with-shell-json-restore: restore FAILED ($got != $want)" >&2
+  exit 70
+fi
+echo "with-shell-json-restore: shell.json restored ($want)" >&2
+exit $status
