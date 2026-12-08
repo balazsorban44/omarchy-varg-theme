@@ -20,17 +20,3 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
 LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
----
-
-This license covers the code and configuration in this repository. Bundled
-third-party content keeps its own terms:
-
-- plugins/balazsorban44.varg-bar, varg-osd and varg-notifications are derived
-  from Omarchy (MIT); see the LICENSE in each plugin.
-- plugins/balazsorban44.navbar-wolf has its own LICENSE; its oneko sprites are
-  public domain (see vendor/oneko/PROVENANCE.md).
-- Fonts in plugins/balazsorban44.varg-slab/fonts/ are under the SIL Open Font
-  License (OFL-*.txt).
-- Wallpapers in theme/backgrounds/ are edits of Pixabay footage under the
-  Pixabay Content License (see theme/README.md#wallpapers).

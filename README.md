@@ -96,3 +96,16 @@ then remove the hook, then the rest.
   `plugins/balazsorban44.varg-slab/fonts/`. Runes use Noto Sans Runic.
 - Screenshots show [btop](https://github.com/aristocratos/btop),
   [cliamp](https://github.com/bjarneo/cliamp) and fastfetch in kitty.
+
+## License
+
+[MIT](LICENSE) for the code and configuration here. Bundled third-party content
+keeps its own terms:
+
+- `plugins/balazsorban44.varg-bar`, `varg-osd` and `varg-notifications` are
+  derived from [Omarchy](https://github.com/basecamp/omarchy) (MIT); see the
+  LICENSE in each plugin.
+- `plugins/balazsorban44.navbar-wolf` has its own LICENSE; its oneko sprites
+  are public domain (see `vendor/oneko/PROVENANCE.md`).
+- The fonts are under the SIL Open Font License, and the wallpapers are edits
+  of Pixabay footage under the Pixabay Content License (see Credits).
