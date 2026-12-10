@@ -7,7 +7,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Services.UPower
 import qs.Commons
 
-// Varg slab contents: ᛟ menu · rune workspaces · dot-matrix clock · VOL/NET/BAT
+// Varg slab contents: rune workspaces · dot-matrix clock · VOL/NET/BAT
 // dot meters · one ember live dot. The slab surface itself is drawn by the
 // Varg bar behind the center box; this widget is transparent.
 Item {
@@ -17,6 +17,10 @@ Item {
   property string moduleName
   property var settings
   property string fixedEdge: "center"
+  // Set by the Varg bar: VOL and NET show only while its wings are open
+  // (the bar is hovered). Under any other bar they always show.
+  property var vargBar: null
+  readonly property bool expanded: !vargBar || vargBar.vargWingsOpen === true
 
   readonly property color fg: "#d7d3d0"
   readonly property color muted: "#827c77"
@@ -150,7 +154,8 @@ Item {
     property int dots: 8
     property real value: 0
     property string panel: ""
-    signal scrolled(int direction)
+    signal scrolled(int steps)
+    property real wheelAccumulator: 0
     readonly property int lit: Math.round(Math.max(0, Math.min(1, value)) * dots)
     implicitWidth: meterRow.implicitWidth
     implicitHeight: Style.space(20)
@@ -177,7 +182,13 @@ Item {
       anchors.fill: parent
       cursorShape: Qt.PointingHandCursor
       onClicked: if (meter.panel) root.toggle(meter.panel)
-      onWheel: (wheel) => meter.scrolled(wheel.angleDelta.y > 0 ? 1 : -1)
+      onWheel: (wheel) => {
+        // A notch is one step; touchpad deltas add up to one (Util.wheelSteps).
+        var w = Util.wheelSteps(meter.wheelAccumulator, wheel.angleDelta.y)
+        meter.wheelAccumulator = w.remainder
+        if (w.steps !== 0) meter.scrolled(w.steps)
+        wheel.accepted = true
+      }
     }
   }
 
@@ -185,26 +196,6 @@ Item {
     id: row
     anchors.verticalCenter: parent.verticalCenter
     spacing: Style.space(16)
-
-    Text {
-      text: "ᛟ"
-      textFormat: Text.PlainText
-      font.family: root.runeFont
-      font.pixelSize: Style.space(15)
-      color: menuArea.containsMouse ? root.ember : root.fg
-      anchors.verticalCenter: parent.verticalCenter
-      MouseArea {
-        id: menuArea
-        anchors.fill: parent
-        anchors.margins: -Style.space(4)
-        hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
-        onClicked: (mouse) => mouse.button === Qt.RightButton
-          ? root.run("xdg-terminal-exec")
-          : root.run("omarchy-shell shell toggle omarchy.menu '{\"menu\":\"root\"}'")
-      }
-    }
 
     Row {
       spacing: Style.space(8)
@@ -244,7 +235,7 @@ Item {
       textFormat: Text.PlainText
       font.family: root.dotFont
       font.weight: Font.Black
-      font.pixelSize: Style.space(22)
+      font.pixelSize: Style.space(19)
       font.letterSpacing: 2
       color: root.fg
       anchors.verticalCenter: parent.verticalCenter
@@ -254,10 +245,11 @@ Item {
     Rule {}
 
     Meter {
+      visible: root.expanded
       label: "VOL"; dots: 8; value: root.volume; panel: "omarchy.audio"
-      onScrolled: (d) => root.run("omarchy-audio-output-volume " + (d > 0 ? "raise" : "lower"))
+      onScrolled: (steps) => root.run("omarchy-audio-output-volume " + (steps > 0 ? "+" : "-") + Math.abs(steps) * 5)
     }
-    Meter { label: "NET"; dots: 4; value: root.signal; panel: "omarchy.network" }
+    Meter { visible: root.expanded; label: "NET"; dots: 4; value: root.signal; panel: "omarchy.network" }
     Meter { visible: root.hasBattery; label: "BAT"; dots: 10; value: root.batteryLevel; panel: "omarchy.power" }
 
     Rectangle {

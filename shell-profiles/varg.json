@@ -1,10 +1,8 @@
 {
   "bar": {
+    "background": "none",
     "id": "balazsorban44.varg-bar",
     "layout": {
-      "left": [],
-      "right": [],
-      "tray": [],
       "center": [
         {
           "id": "balazsorban44.varg-slab"
@@ -16,9 +14,6 @@
         },
         {
           "id": "omarchy.tailscale"
-        },
-        {
-          "id": "io.github.fabean.herdr"
         },
         {
           "id": "flux"
@@ -41,7 +36,6 @@
           "id": "omarchy.weather"
         },
         {
-          "id": "omarchy.elsewhen",
           "cities": [
             {
               "name": "Oslo",
@@ -63,7 +57,8 @@
               "name": "New York",
               "zone": "America/New_York"
             }
-          ]
+          ],
+          "id": "omarchy.elsewhen"
         },
         {
           "id": "omarchy.system-update"
@@ -73,6 +68,9 @@
         },
         {
           "id": "omarchy.monitor"
+        },
+        {
+          "id": "omarchy.mv7plus"
         },
         {
           "id": "omarchy.audio"
@@ -85,23 +83,35 @@
           "showPercentage": false
         },
         {
-          "id": "omarchy.clock",
           "format": "ddd d MMM",
           "formatAlt": "d MMMM 'W'ww yyyy",
+          "id": "omarchy.clock",
           "verticalFormat": "HH\n—\nmm"
         }
-      ]
+      ],
+      "left": [],
+      "right": [],
+      "tray": []
     },
-    "position": "top",
-    "transparent": false
+    "position": "top"
   },
+  "cloneSourceRestores": [
+    "io.github.sirjul1337.lock-explorer",
+    "balazsorban44.varg-notifications",
+    "balazsorban44.varg-osd"
+  ],
+  "disabledPlugins": [
+    "omarchy.lock",
+    "omarchy.notifications",
+    "omarchy.osd"
+  ],
   "plugins": [
     {
       "id": "io.github.marko-builds.borealis"
     },
     {
-      "id": "io.github.sirjul1337.lock-explorer",
-      "design": "my-varg"
+      "design": "my-varg",
+      "id": "io.github.sirjul1337.lock-explorer"
     },
     {
       "id": "balazsorban44.varg-notifications"
@@ -109,16 +119,6 @@
     {
       "id": "balazsorban44.varg-osd"
     }
-  ],
-  "disabledPlugins": [
-    "omarchy.lock",
-    "omarchy.notifications",
-    "omarchy.osd"
-  ],
-  "cloneSourceRestores": [
-    "io.github.sirjul1337.lock-explorer",
-    "balazsorban44.varg-notifications",
-    "balazsorban44.varg-osd"
   ],
   "x-lockDesign": "my-varg"
 }
