@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "balazsorban44.spotify-now-playing",
+  "name": "Spotify Now Playing",
+  "version": "1.0.0",
+  "author": "balazsorban44",
+  "description": "What's playing on Spotify on any device (Connect speakers, Chromecast, phone), from the Spotify Web API. Polls every 3 s while playing, 10 s otherwise.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Spotify",
+    "description": "Spotify now playing on any device, with playback controls",
+    "category": "Media",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

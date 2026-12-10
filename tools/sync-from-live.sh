@@ -9,7 +9,7 @@ live="${OMARCHY_CONFIG:-$HOME/.config/omarchy}"
 rsync -a --delete --exclude '.git' "$live/themes/varg/" "$repo/theme/"
 
 mkdir -p "$repo/plugins"
-for p in varg-bar varg-slab varg-notifications varg-osd navbar-wolf; do
+for p in varg-bar varg-slab varg-notifications varg-osd navbar-wolf spotify-now-playing; do
   rsync -a --delete --exclude '__pycache__' --exclude '.pytest_cache' \
     "$live/plugins/balazsorban44.$p/" "$repo/plugins/balazsorban44.$p/"
 done

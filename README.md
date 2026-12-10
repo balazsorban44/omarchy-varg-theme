@@ -5,7 +5,7 @@ dot-matrix surfaces, Elder Futhark runes, and dithered live forest wallpapers.
 Varg (Old Norse: wolf) is [Ulf](https://github.com/balazsorban44/omarchy-ulf-theme)'s
 wilder sibling.
 
-![Varg desktop: the fog drifts through the dithered forest, and hovering the slab slides the wings out](screenshots/desktop.gif)
+![Varg desktop: the fog drifts through the dithered forest, a Braille equalizer runs beside the slab while Spotify plays on a speaker, and hovering the slab slides the wings out with the track and its card](screenshots/desktop.gif)
 
 <sub>Screencast, 960 px GIF. Full resolution: [desktop.mp4](screenshots/desktop.mp4) · [still](screenshots/desktop.png)</sub>
 
@@ -21,7 +21,14 @@ wilder sibling.
   ember live dot. Hovering it slides out two wings with the rest of the bar's
   widgets, whose panels and hotkeys work as usual.
 - **Slab glyphs.** Dashed light strips either side of the slab that chase on
-  notifications and fill on volume or brightness changes.
+  notifications and fill on volume or brightness changes. While Spotify plays,
+  they turn into an equalizer: one line of Braille 6-dot cells in muted ember,
+  bass by the slab and treble outward, with faint ghost dots and held peaks.
+- **Spotify, on any device.** A wing widget with the track and artist from the
+  Spotify Web API, so it follows playback on Connect speakers, Chromecast or the
+  phone, not only local players. Left click plays or pauses, middle click skips,
+  scroll steps through tracks, and right click opens a card with the cover,
+  device and progress.
 - **Notifications and OSD** that drop from the slab, with a dot countdown and a
   dot-grid level meter.
 - **"Field log" lock screen**: dot-matrix clock, battery, uptime, date and
@@ -40,6 +47,7 @@ wilder sibling.
 | `plugins/balazsorban44.varg-slab` | `~/.config/omarchy/plugins/` | the slab widget, with the Doto and Space Mono fonts |
 | `plugins/balazsorban44.varg-notifications` | `~/.config/omarchy/plugins/` | notifications clone |
 | `plugins/balazsorban44.varg-osd` | `~/.config/omarchy/plugins/` | OSD clone |
+| `plugins/balazsorban44.spotify-now-playing` | `~/.config/omarchy/plugins/` | Spotify now-playing wing widget and the equalizer's data |
 | `plugins/balazsorban44.navbar-wolf` | `~/.config/omarchy/plugins/` | bar wolf (installed, not enabled in the profile) |
 | `lock-designs/Varg.qml` | `~/.config/omarchy/lock-designs/` | Lock Explorer design `my-varg` |
 | `docs/` | | design, plan, and the Lock Explorer patch and bug report |
@@ -66,6 +74,17 @@ omarchy theme set varg
 The first switch saves the current `shell.json` keys as
 `shell-profiles/default.json`, which every other theme keeps using.
 
+The Spotify widget needs a Spotify developer app whose redirect URIs include
+`http://127.0.0.1:19872/login`. It reads the client ID from
+[cliamp](https://github.com/bjarneo/cliamp)'s `~/.config/cliamp/config.toml`
+(`[spotify].client_id`), or from `SPOTIFY_NP_CLIENT_ID`. Hover the slab and click
+the Spotify icon once to sign in. The widget keeps its own token in
+`~/.local/state/spotify-now-playing/`, separate from cliamp's. Controls need
+Spotify Premium, and the equalizer is synthesized: the audio plays elsewhere, so
+there is nothing local to measure. For a keybinding, the widget answers
+`omarchy-shell balazsorban44.spotify-now-playing toggleCard` (also `playPause`,
+`next` and `previous`).
+
 Requires [Lock Explorer](https://github.com/SirJul1337/omarchy-lock-explorer) for the lock design.
 In Omarchy 4.5.0 it needs the local patch in
 [`docs/lock-explorer-user-designs.patch`](docs/lock-explorer-user-designs.patch)
@@ -82,6 +101,7 @@ tools/sync-from-live.sh
 It only reads from `~/.config/omarchy`.
 
 Tests for the profile hook: `bash theme/tests/shell-profile.test.sh`.
+Tests for the Spotify helper: `python3 -I -B plugins/balazsorban44.spotify-now-playing/test/test_helper.py`.
 
 ## Uninstall
 
@@ -94,8 +114,8 @@ then remove the hook, then the rest.
   render commands in [theme/README.md](theme/README.md#wallpapers).
 - Fonts: Doto and Space Mono (SIL Open Font License), bundled in
   `plugins/balazsorban44.varg-slab/fonts/`. Runes use Noto Sans Runic.
-- Screenshots show [btop](https://github.com/aristocratos/btop),
-  [cliamp](https://github.com/bjarneo/cliamp) and fastfetch in kitty.
+- Screenshots show [btop](https://github.com/aristocratos/btop) and fastfetch
+  in kitty, with Spotify playing on a cast speaker.
 
 ## License
 

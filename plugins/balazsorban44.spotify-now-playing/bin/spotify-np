@@ -1,0 +1,406 @@
+#!/usr/bin/env python3
+"""Spotify now-playing helper for the balazsorban44.spotify-now-playing bar widget.
+
+Reads playback state from the Spotify Web API, so it sees every device on the
+account (speakers, Chromecast, phone, TV), not only local MPRIS players.
+
+  spotify-np login            one-time browser sign-in (OAuth PKCE)
+  spotify-np status           print sanitized playback JSON (cached ~2 s)
+  spotify-np play|pause|next|previous
+
+Client ID: $SPOTIFY_NP_CLIENT_ID, else [spotify].client_id from cliamp's
+config.toml. The redirect URI is cliamp's (http://127.0.0.1:19872/login), so
+the same Spotify developer app works without changes. This helper keeps its own
+refresh token: sharing cliamp's would rotate it and sign cliamp out.
+"""
+
+import base64
+import fcntl
+import hashlib
+import http.server
+import json
+import os
+import re
+import secrets
+import subprocess
+import sys
+import threading
+import time
+import tomllib
+import urllib.error
+import urllib.parse
+import urllib.request
+
+HOME = os.path.expanduser("~")
+STATE_DIR = os.path.join(os.environ.get("XDG_STATE_HOME") or os.path.join(HOME, ".local/state"), "spotify-now-playing")
+TOKEN_FILE = os.path.join(STATE_DIR, "token.json")
+NOW_FILE = os.path.join(STATE_DIR, "now.json")
+LOCK_FILE = os.path.join(STATE_DIR, "lock")
+CLIAMP_CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "cliamp/config.toml")
+
+REDIRECT_PORT = 19872
+REDIRECT_URI = f"http://127.0.0.1:{REDIRECT_PORT}/login"
+SCOPES = "user-read-currently-playing user-read-playback-state user-modify-playback-state"
+AUTH_URL = "https://accounts.spotify.com/authorize"
+TOKEN_URL = "https://accounts.spotify.com/api/token"
+API = "https://api.spotify.com/v1"
+TIMEOUT = 8
+MAX_BODY = 512 * 1024
+CACHE_SECONDS = 2.0
+MAX_TEXT = 200
+ART_PREFIX = "https://i.scdn.co/image/"
+
+CONTROL_CHARS = re.compile(r"[\x00-\x1f\x7f-\x9f​-‏‪-‮⁦-⁩]")
+
+
+def clean(value, limit=MAX_TEXT):
+    """Plain, bounded, single-line text from untrusted API data."""
+    if not isinstance(value, str):
+        return ""
+    value = CONTROL_CHARS.sub(" ", value).strip()
+    return value[:limit]
+
+
+def clean_int(value, lo=0, hi=24 * 3600 * 1000):
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return 0
+    return int(max(lo, min(hi, value)))
+
+
+def art_url(images):
+    """The smallest https://i.scdn.co image at least 300 px wide, else the largest."""
+    if not isinstance(images, list):
+        return ""
+    found = []
+    for img in images[:10]:
+        if not isinstance(img, dict):
+            continue
+        url = img.get("url")
+        if isinstance(url, str) and url.startswith(ART_PREFIX) and len(url) < 200 and re.fullmatch(r"[A-Za-z0-9:/._-]+", url):
+            found.append((clean_int(img.get("width") or 0, 0, 10000), url))
+    if not found:
+        return ""
+    found.sort()
+    big = [u for w, u in found if w >= 300]
+    return big[0] if big else found[-1][1]
+
+
+def summarize(data):
+    """Reduce a /me/player response to the fields the widget shows."""
+    if not isinstance(data, dict):
+        return {"ok": True, "active": False, "playing": False}
+    item = data.get("item") if isinstance(data.get("item"), dict) else {}
+    device = data.get("device") if isinstance(data.get("device"), dict) else {}
+    kind = item.get("type")
+    if kind == "episode":
+        show = item.get("show") if isinstance(item.get("show"), dict) else {}
+        artist = clean(show.get("name"))
+        album = clean(show.get("publisher"))
+        images = item.get("images") or show.get("images")
+    else:
+        artists = item.get("artists") if isinstance(item.get("artists"), list) else []
+        artist = clean(", ".join(clean(a.get("name"), 80) for a in artists[:6] if isinstance(a, dict)))
+        alb = item.get("album") if isinstance(item.get("album"), dict) else {}
+        album = clean(alb.get("name"))
+        images = alb.get("images")
+    title = clean(item.get("name"))
+    return {
+        "ok": True,
+        "active": bool(title or device),
+        "playing": bool(data.get("is_playing")),
+        "title": title,
+        "artist": artist,
+        "album": album,
+        "art": art_url(images),
+        "device": clean(device.get("name"), 80),
+        "deviceType": clean(device.get("type"), 30).lower(),
+        "volume": clean_int(device.get("volume_percent") or 0, 0, 100),
+        "progress": clean_int(data.get("progress_ms") or 0),
+        "duration": clean_int(item.get("duration_ms") or 0),
+        "shuffle": bool(data.get("shuffle_state")),
+        "repeat": clean(data.get("repeat_state"), 10),
+    }
+
+
+# --- storage -----------------------------------------------------------------
+
+def ensure_state_dir():
+    os.makedirs(STATE_DIR, mode=0o700, exist_ok=True)
+
+
+def write_json(path, obj, mode):
+    tmp = f"{path}.{os.getpid()}.tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, mode)
+    with os.fdopen(fd, "w") as f:
+        json.dump(obj, f, separators=(",", ":"))
+        f.write("\n")
+    os.replace(tmp, path)
+
+
+def read_json(path):
+    try:
+        with open(path) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def client_id():
+    env = os.environ.get("SPOTIFY_NP_CLIENT_ID", "").strip()
+    if env:
+        return env
+    try:
+        with open(CLIAMP_CONFIG, "rb") as f:
+            cid = tomllib.load(f).get("spotify", {}).get("client_id", "")
+    except (OSError, tomllib.TOMLDecodeError):
+        cid = ""
+    if not isinstance(cid, str) or not re.fullmatch(r"[A-Za-z0-9]{16,64}", cid.strip()):
+        return ""
+    return cid.strip()
+
+
+# --- http --------------------------------------------------------------------
+
+class HttpError(Exception):
+    def __init__(self, status, body=b"", headers=None):
+        super().__init__(f"HTTP {status}")
+        self.status = status
+        self.body = body
+        self.headers = headers or {}
+
+
+def request(method, url, data=None, headers=None):
+    body = urllib.parse.urlencode(data).encode() if isinstance(data, dict) else data
+    req = urllib.request.Request(url, data=body, method=method, headers=headers or {})
+    if body is None and method in ("PUT", "POST"):
+        req.add_header("Content-Length", "0")
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as resp:
+            return resp.status, resp.read(MAX_BODY + 1)[:MAX_BODY]
+    except urllib.error.HTTPError as e:
+        raise HttpError(e.code, e.read(MAX_BODY)[:MAX_BODY], dict(e.headers or {})) from None
+
+
+def token_request(data):
+    status, body = request("POST", TOKEN_URL, data, {"Content-Type": "application/x-www-form-urlencoded"})
+    tok = json.loads(body)
+    if not isinstance(tok, dict) or not isinstance(tok.get("access_token"), str):
+        raise HttpError(status, body)
+    return tok
+
+
+def store_token(tok, cid, previous=None):
+    previous = previous or {}
+    saved = {
+        "client_id": cid,
+        "access_token": tok["access_token"],
+        "expires_at": time.time() + clean_int(tok.get("expires_in") or 3600, 60, 86400) - 60,
+        # Spotify may rotate the refresh token; keep the old one if it does not.
+        "refresh_token": tok.get("refresh_token") or previous.get("refresh_token", ""),
+    }
+    write_json(TOKEN_FILE, saved, 0o600)
+    return saved
+
+
+def access_token():
+    """A valid access token, refreshing under the lock; None if not signed in."""
+    tok = read_json(TOKEN_FILE)
+    if not isinstance(tok, dict) or not tok.get("refresh_token"):
+        return None
+    if tok.get("access_token") and time.time() < float(tok.get("expires_at") or 0):
+        return tok["access_token"]
+    cid = tok.get("client_id") or client_id()
+    try:
+        new = token_request({"grant_type": "refresh_token", "refresh_token": tok["refresh_token"], "client_id": cid})
+    except HttpError as e:
+        if e.status in (400, 401):
+            # invalid_grant never recovers: sign out so the widget offers sign-in.
+            try:
+                os.remove(TOKEN_FILE)
+            except OSError:
+                pass
+            return None
+        raise
+    return store_token(new, cid, tok)["access_token"]
+
+
+def api(method, path):
+    token = access_token()
+    if token is None:
+        raise HttpError(401)
+    return request(method, API + path, None, {"Authorization": f"Bearer {token}"})
+
+
+# --- commands ----------------------------------------------------------------
+
+class Locked:
+    """Serializes token refreshes and fetches across widget instances."""
+    def __enter__(self):
+        ensure_state_dir()
+        self.f = open(LOCK_FILE, "a")
+        fcntl.flock(self.f, fcntl.LOCK_EX)
+        return self
+
+    def __exit__(self, *exc):
+        self.f.close()
+
+
+def emit(obj):
+    print(json.dumps(obj, separators=(",", ":")))
+
+
+def cmd_status():
+    # One fetch serves every bar (one widget per monitor) for CACHE_SECONDS.
+    with Locked():
+        cached = read_json(NOW_FILE)
+        if isinstance(cached, dict) and time.time() * 1000 - clean_int(cached.get("updated"), 0, 2**53) < CACHE_SECONDS * 1000:
+            emit(cached)
+            return 0
+        try:
+            status, body = api("GET", "/me/player?additional_types=episode")
+            result = summarize(json.loads(body)) if status == 200 and body else {"ok": True, "active": False, "playing": False}
+        except HttpError as e:
+            if e.status == 401:
+                result = {"ok": False, "error": "auth"}
+            elif e.status == 429:
+                raw = str(e.headers.get("Retry-After") or "")
+                retry = clean_int(int(raw) if raw.isdigit() else 30, 1, 3600)
+                result = {"ok": False, "error": "rate", "retryAfter": retry}
+            else:
+                result = {"ok": False, "error": "http", "status": e.status}
+        except (OSError, ValueError):
+            result = {"ok": False, "error": "network"}
+        result["updated"] = int(time.time() * 1000)
+        write_json(NOW_FILE, result, 0o600)
+        emit(result)
+    return 0
+
+
+def cmd_control(action):
+    routes = {
+        "play": ("PUT", "/me/player/play"),
+        "pause": ("PUT", "/me/player/pause"),
+        "next": ("POST", "/me/player/next"),
+        "previous": ("POST", "/me/player/previous"),
+    }
+    method, path = routes[action]
+    try:
+        with Locked():
+            api(method, path)
+    except HttpError as e:
+        emit({"ok": False, "error": "premium" if e.status == 403 else ("auth" if e.status == 401 else "http"), "status": e.status})
+        return 1
+    except OSError:
+        emit({"ok": False, "error": "network"})
+        return 1
+    # Drop the cache so the next status shows the change.
+    try:
+        os.remove(NOW_FILE)
+    except OSError:
+        pass
+    emit({"ok": True})
+    return 0
+
+
+def notify(summary, body):
+    subprocess.run(["notify-send", "-a", "Spotify", summary, body], check=False)
+
+
+def cmd_login():
+    cid = client_id()
+    if not cid:
+        msg = f"No Spotify client ID: set SPOTIFY_NP_CLIENT_ID or [spotify].client_id in {CLIAMP_CONFIG}"
+        print(msg, file=sys.stderr)
+        notify("Spotify sign-in failed", "No client ID found (cliamp config or SPOTIFY_NP_CLIENT_ID).")
+        return 1
+    ensure_state_dir()
+    verifier = base64.urlsafe_b64encode(secrets.token_bytes(64)).rstrip(b"=").decode()
+    challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
+    state = secrets.token_urlsafe(24)
+    result = {}
+    done = threading.Event()
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):
+            parsed = urllib.parse.urlparse(self.path)
+            if parsed.path != "/login":
+                self.send_response(404)
+                self.end_headers()
+                return
+            q = urllib.parse.parse_qs(parsed.query)
+            ok = q.get("state", [""])[0] == state and "code" in q
+            if ok:
+                result["code"] = q["code"][0]
+            else:
+                result["error"] = clean(q.get("error", ["state mismatch"])[0], 80)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(("Signed in. You can close this tab." if ok else "Sign-in failed. You can close this tab.").encode())
+            done.set()
+
+    try:
+        server = http.server.HTTPServer(("127.0.0.1", REDIRECT_PORT), Handler)
+    except OSError:
+        print(f"Port {REDIRECT_PORT} is busy (is cliamp signing in?). Try again.", file=sys.stderr)
+        notify("Spotify sign-in failed", f"Port {REDIRECT_PORT} is busy. Try again.")
+        return 1
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    url = AUTH_URL + "?" + urllib.parse.urlencode({
+        "client_id": cid,
+        "response_type": "code",
+        "redirect_uri": REDIRECT_URI,
+        "code_challenge_method": "S256",
+        "code_challenge": challenge,
+        "scope": SCOPES,
+        "state": state,
+    })
+    print(f"Opening Spotify sign-in in the browser:\n{url}")
+    subprocess.Popen(["xdg-open", url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    finished = done.wait(300)
+    server.shutdown()
+    if not finished or "code" not in result:
+        reason = result.get("error", "timed out")
+        print(f"Sign-in failed: {reason}", file=sys.stderr)
+        notify("Spotify sign-in failed", reason)
+        return 1
+    try:
+        tok = token_request({
+            "grant_type": "authorization_code",
+            "code": result["code"],
+            "redirect_uri": REDIRECT_URI,
+            "client_id": cid,
+            "code_verifier": verifier,
+        })
+    except (HttpError, OSError, ValueError) as e:
+        print(f"Token exchange failed: {e}", file=sys.stderr)
+        notify("Spotify sign-in failed", "Token exchange failed.")
+        return 1
+    store_token(tok, cid)
+    try:
+        os.remove(NOW_FILE)
+    except OSError:
+        pass
+    print("Signed in.")
+    notify("Spotify", "Signed in. The bar now shows what's playing on any device.")
+    return 0
+
+
+def main(argv):
+    cmd = argv[1] if len(argv) > 1 else "status"
+    if cmd == "status":
+        return cmd_status()
+    if cmd == "login":
+        return cmd_login()
+    if cmd in ("play", "pause", "next", "previous"):
+        return cmd_control(cmd)
+    print(__doc__, file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))
