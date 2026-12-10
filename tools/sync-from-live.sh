@@ -10,7 +10,9 @@ rsync -a --delete --exclude '.git' "$live/themes/varg/" "$repo/theme/"
 
 mkdir -p "$repo/plugins"
 for p in varg-bar varg-slab varg-notifications varg-osd navbar-wolf spotify-now-playing; do
-  rsync -a --delete --exclude '__pycache__' --exclude '.pytest_cache' \
+  # P /LICENSE: the repo keeps a LICENSE in some plugins that the live copy
+  # lacks; --delete must not remove it.
+  rsync -a --delete --filter 'P /LICENSE' --exclude '__pycache__' --exclude '.pytest_cache' \
     "$live/plugins/balazsorban44.$p/" "$repo/plugins/balazsorban44.$p/"
 done
 
