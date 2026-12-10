@@ -6,8 +6,6 @@ runes and dithered live forest wallpapers. The wilder sibling of
 
 ![Varg desktop](screenshots/desktop.gif)
 
-<sub>[Full-resolution video](screenshots/desktop.mp4) · [still](screenshots/desktop.png)</sub>
-
 ![The open bar](screenshots/bar.png)
 
 ![Varg lock screen](screenshots/lockscreen.png)
