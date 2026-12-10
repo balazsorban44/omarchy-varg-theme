@@ -9,6 +9,10 @@ wilder sibling.
 
 <sub>Screencast, 960 px GIF. Full resolution: [desktop.mp4](screenshots/desktop.mp4) · [still](screenshots/desktop.png)</sub>
 
+![The full bar with both wings open: the Spotify track in the left wing, the rune slab with clock and dot meters, and the Braille equalizer running out from both ends](screenshots/bar.png)
+
+<sub>The open bar, at 2× with nearest-neighbor scaling so the dots stay sharp.</sub>
+
 ![Varg lock screen: dot-matrix clock, stat columns, weekday runes and a dot password field](screenshots/lockscreen.png)
 
 ## What's in it
