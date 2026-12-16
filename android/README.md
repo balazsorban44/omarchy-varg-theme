@@ -47,7 +47,8 @@ adb shell cmd notification allow_listener $P/$P.MediaListener
 
 Screen recordings: the `Demo` receiver scripts the tilt and swaps in central Oslo stops, so a
 recording shows parallax without moving the phone and leaves out the home area.
-`screenshots/android.mp4` was made this way.
+`screenshots/android.mp4` was made this way. `frame.py` puts a screenshot into a drawn
+Pixel 10 Pro frame, cut with the real panel outline.
 
 ```bash
 adb shell am broadcast -n $P/.Demo --es stops demo   # back with: --es stops real

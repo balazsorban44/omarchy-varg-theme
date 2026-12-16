@@ -32,12 +32,9 @@ runes and dithered live forest wallpapers. The wilder sibling of
 - a board widget for now playing, an Oura body log and live departures;
 - a rune icon pack.
 
-![Varg on Android](screenshots/android.gif)
+![Varg Android lock and home screens](screenshots/android.png)
 
-<p>
-  <img src="screenshots/android-lock.png" alt="Varg Android lock screen" width="49%">
-  <img src="screenshots/android-home.png" alt="Varg Android home screen" width="49%">
-</p>
+![Screen recording: lock screen, home screen, song change](screenshots/android.gif)
 
 ## Install
 
