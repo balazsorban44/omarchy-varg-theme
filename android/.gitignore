@@ -1,0 +1,9 @@
+build/
+varg.apk
+varg.keystore
+assets/*.mp4
+assets/lockstill.png
+res/raw/
+assets/*-poster.png
+__pycache__/
+*.idsig

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="dev.varg.wallpaper"
+    android:versionCode="1"
+    android:versionName="1.0">
+
+    <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36" />
+    <uses-feature android:name="android.software.live_wallpaper" android:required="true" />
+    <!-- Lock-screen weather from Open-Meteo, coarse location rounded to 0.1 degree -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <queries><package android:name="no.ruter.reise" /><package android:name="com.ouraring.oura" /><package android:name="com.spotify.music" /><package android:name="com.google.android.apps.youtube.music" /></queries>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+
+    <application
+        android:label="Varg"
+        android:icon="@drawable/ic_varg"
+        android:allowBackup="false"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="true"
+            android:label="Varg">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Icon pack discovery (ADW / Nova / Apex / GO formats) -->
+            <intent-filter>
+                <action android:name="org.adw.launcher.THEMES" />
+                <action android:name="org.adw.launcher.icons.ACTION_PICK_ICON" />
+                <action android:name="com.novalauncher.THEME" />
+                <action android:name="com.teslacoilsw.launcher.THEME" />
+                <action android:name="com.gau.go.launcherex.theme" />
+                <action android:name="com.fede.launcher.THEME_ICONPACK" />
+                <action android:name="com.anddoes.launcher.THEME" />
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="com.anddoes.launcher.THEME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <service
+            android:name=".HomeWallpaper"
+            android:label="Varg forest"
+            android:exported="true"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/home" />
+        </service>
+
+        <service
+            android:name=".LockWallpaper"
+            android:label="Varg field log"
+            android:exported="true"
+            android:permission="android.permission.BIND_WALLPAPER">
+            <intent-filter>
+                <action android:name="android.service.wallpaper.WallpaperService" />
+            </intent-filter>
+            <meta-data android:name="android.service.wallpaper" android:resource="@xml/lock" />
+        </service>
+        <receiver
+            android:name=".DeparturesWidget"
+            android:label="Varg board"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/departures_widget" />
+        </receiver>
+        <receiver
+            android:name=".OuraSetup"
+            android:exported="true"
+            android:permission="android.permission.DUMP" />
+        <service
+            android:name=".MediaListener"
+            android:label="Varg now playing"
+            android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+        <receiver android:name=".MediaButtons" android:exported="false" />
+    </application>
+
+    <!-- Applies the wallpapers from adb with the shell's SET_WALLPAPER_COMPONENT:
+         see Apply.java for the adb command -->
+    <instrumentation
+        android:name=".Apply"
+        android:targetPackage="dev.varg.wallpaper" />
+</manifest>

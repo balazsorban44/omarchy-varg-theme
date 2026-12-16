@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <version>1</version>
+    <category title="Varg" />
+    <item drawable="rune_claude" />
+    <item drawable="rune_fitness" />
+    <item drawable="rune_maps" />
+    <item drawable="rune_oura" />
+    <item drawable="rune_outlook" />
+    <item drawable="rune_snapchat" />
+    <item drawable="rune_spotify" />
+    <item drawable="rune_vivaldi" />
+    <item drawable="rune_whatsapp" />
+    <item drawable="rune_work" />
+    <item drawable="rune_twitter" />
+</resources>

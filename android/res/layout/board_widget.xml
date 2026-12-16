@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageView
+        android:id="@+id/img"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitStart" />
+    <!-- Tap targets over the drawn board; heights and widths are set at render. -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+        <!-- Player row (sizes match DeparturesWidget.drawPlayer): cover 90dp at 6,6;
+             title, artist, then the controls under the text, right-aligned. -->
+        <FrameLayout
+            android:id="@+id/hit_music"
+            android:layout_width="match_parent"
+            android:layout_height="0dp">
+            <FrameLayout android:id="@+id/hit_open" android:layout_width="match_parent" android:layout_height="match_parent" />
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="32dp"
+                android:layout_gravity="end|top"
+                android:layout_marginTop="64dp"
+                android:orientation="horizontal">
+                <FrameLayout android:id="@+id/hit_prev" android:layout_width="56dp" android:layout_height="match_parent" />
+                <FrameLayout android:id="@+id/hit_play" android:layout_width="56dp" android:layout_height="match_parent" />
+                <FrameLayout android:id="@+id/hit_next" android:layout_width="56dp" android:layout_height="match_parent" />
+            </LinearLayout>
+            <!-- The cover is its own view so the song-change swirl can be streamed into it
+                 frame by frame with cheap partial updates. -->
+            <ImageView
+                android:id="@+id/cover_img"
+                android:layout_width="90dp"
+                android:layout_height="90dp"
+                android:layout_marginStart="6dp"
+                android:layout_marginTop="6dp"
+                android:scaleType="fitXY" />
+        </FrameLayout>
+        <FrameLayout
+            android:id="@+id/hit_body"
+            android:layout_width="match_parent"
+            android:layout_height="60dp" />
+        <FrameLayout
+            android:id="@+id/hit_deps"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+</FrameLayout>

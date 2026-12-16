@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_desc">Dithered ember forest, looping</string>
+    <string name="lock_desc">Varg field log: runes, dot-matrix clock, stats</string>
+    <string name="clock_desc">Doto dot-matrix clock</string>
+    <string name="departures_desc">Body log and next departures</string>
+    <string name="body_desc">Oura readiness, sleep, HRV and resting heart rate</string>
+</resources>

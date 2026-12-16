@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <iconback img1="rune_back" />
+    <iconupon img1="rune_upon" />
+    <scale factor="0.6" />
+    <item component="ComponentInfo{com.vivaldi.browser/com.vivaldi.browser.IconAlt0}" drawable="rune_vivaldi" />
+    <item component="ComponentInfo{com.anthropic.claude/com.anthropic.claude.mainactivity.MainActivity}" drawable="rune_claude" />
+    <item component="ComponentInfo{com.microsoft.office.outlook/com.microsoft.office.outlook.MainActivity}" drawable="rune_outlook" />
+    <item component="ComponentInfo{com.snapchat.android/com.snapchat.android.LandingPageActivity}" drawable="rune_snapchat" />
+    <item component="ComponentInfo{com.ouraring.oura/com.ouraring.oura.launcher.LauncherActivity}" drawable="rune_oura" />
+    <item component="ComponentInfo{com.whatsapp/com.whatsapp.Main}" drawable="rune_whatsapp" />
+    <item component="ComponentInfo{com.google.android.apps.maps/com.google.android.maps.MapsActivity}" drawable="rune_maps" />
+    <item component="ComponentInfo{com.spotify.music/com.spotify.music.MainActivity}" drawable="rune_spotify" />
+    <item component="ComponentInfo{com.vivaldi.browser/com.google.android.apps.chrome.Main}" drawable="rune_vivaldi" />
+    <item component="ComponentInfo{com.twitter.android/com.x.android.main.MainActivity}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon1}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon2}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon3}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon4}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon5}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon6}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon7}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon8}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon9}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon10}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon11}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon12}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon13}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon14}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon15}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon16}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon17}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon18}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon19}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon20}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon21}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon22}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon23}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon24}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon25}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon26}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon27}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon28}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon29}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon30}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon31}" drawable="rune_twitter" />
+    <item component="ComponentInfo{com.twitter.android/com.x.appicon.icon32}" drawable="rune_twitter" />
+</resources>
