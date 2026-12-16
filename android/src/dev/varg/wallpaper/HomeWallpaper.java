@@ -79,6 +79,8 @@ public class HomeWallpaper extends WallpaperService {
         // Tilt parallax: gravity against a slowly re-centring baseline, in whole screen
         // pixels so the dither stays crisp. Sensor events arrive on the GL thread.
         static final float PARALLAX_PX_PER_G = 115f, MAX_X = 24f, MAX_Y = 18f, RECENTER_S = 2.5f;
+        // Scripted tilt for screen recordings (Demo receiver): a slow figure-eight.
+        static volatile long demoStart, demoUntil;
         private SensorManager sensors;
         private boolean sensing;
         private float baseX = Float.NaN, baseY, offX, offY;
@@ -450,6 +452,14 @@ public class HomeWallpaper extends WallpaperService {
             // of it, moved by the tilt in whole pixels. Edge rows clamp vertically.
             // Older clips are screen-sized with the edge line burned in: no parallax, no extra edge.
             boolean wide = (videoReady || !posterLoaded ? videoW : posterW) > width;
+            long now = SystemClock.uptimeMillis();
+            if (now < demoUntil) {
+                float t = (now - demoStart) / 1000f, edge = Math.min(t, (demoUntil - now) / 1000f);
+                float env = Math.min(1f, edge / 0.8f);
+                env = env * env * (3 - 2 * env);
+                offX = env * MAX_X * (float) Math.sin(t * 2 * Math.PI / 4.0);
+                offY = env * MAX_Y * 0.8f * (float) Math.sin(t * 4 * Math.PI / 4.0);
+            }
             int sx = wide ? Math.round(offX) : 0, sy = wide ? Math.round(offY) : 0;
             if (videoReady || !posterLoaded) {
                 int vw = videoW > 0 ? videoW : width, vh = videoH > 0 ? videoH : height;

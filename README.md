@@ -24,6 +24,21 @@ runes and dithered live forest wallpapers. The wilder sibling of
 - **Lock screen** with a dot-matrix clock, stats and weekday runes.
 - **Isolated**: switching to another theme restores your normal bar and lock.
 
+## Android
+
+[`android/`](android/README.md) carries Varg to a Pixel. It is one small app with:
+
+- the forest as a live wallpaper on the lock and home screens, with tilt parallax;
+- a board widget for now playing, an Oura body log and live departures;
+- a rune icon pack.
+
+![Varg on Android](screenshots/android.gif)
+
+<p>
+  <img src="screenshots/android-lock.png" alt="Varg Android lock screen" width="49%">
+  <img src="screenshots/android-home.png" alt="Varg Android home screen" width="49%">
+</p>
+
 ## Install
 
 Copy the theme into place; don't clone it there. Omarchy skips `hyprland.lua`

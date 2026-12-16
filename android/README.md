@@ -45,6 +45,15 @@ adb shell cmd notification allow_listener $P/$P.MediaListener
 ./oura-auth.py
 ```
 
+Screen recordings: the `Demo` receiver scripts the tilt and swaps in central Oslo stops, so a
+recording shows parallax without moving the phone and leaves out the home area.
+`screenshots/android.mp4` was made this way.
+
+```bash
+adb shell am broadcast -n $P/.Demo --es stops demo   # back with: --es stops real
+adb shell am broadcast -n $P/.Demo --ei tilt 7       # 7 s of scripted parallax
+```
+
 System look:
 - Monet `VIBRANT` with seed `FF6A1A`, `color_index -1`, `contrast_level 0.0`, dark mode.
 - The lock clock is hidden with `seedColor` 328707 (alpha 0).

@@ -26,6 +26,17 @@ final class Departures {
             {"NSR:StopPlace:6453", "KØBENHAVNGATA"},
             {"NSR:StopPlace:61989", "NYBRUA"},
     };
+    // Central stops for screen recordings (Demo receiver), so a promo shows no home area.
+    static final String[][] DEMO = {
+            {"NSR:StopPlace:58366", "JERNBANETORGET"},
+            {"NSR:StopPlace:58404", "NATIONALTHEATRET"},
+            {"NSR:StopPlace:4029", "STORTINGET"},
+    };
+    private static volatile String[][] active = STOPS;
+
+    static String[][] stops(Context c) {
+        return active = Prefs.get(c).getBoolean("demo_stops", false) ? DEMO : STOPS;
+    }
 
     static final class Row {
         final String line, mode, dest;
@@ -41,6 +52,7 @@ final class Departures {
 
     /** Cached JSON so the widget can redraw minutes between fetches. */
     static String cached(Context c) {
+        stops(c);
         return Prefs.get(c).getString("dep_json", null);
     }
 
@@ -51,7 +63,7 @@ final class Departures {
     /** Blocking; off the main thread. */
     static boolean refresh(Context c) {
         StringBuilder ids = new StringBuilder();
-        for (String[] s : STOPS) ids.append(ids.length() > 0 ? "," : "").append('"').append(s[0]).append('"');
+        for (String[] s : stops(c)) ids.append(ids.length() > 0 ? "," : "").append('"').append(s[0]).append('"');
         String q = "{ stopPlaces(ids:[" + ids + "]) { id estimatedCalls(numberOfDepartures: 24, timeRange: 7200) {"
                 + " expectedDepartureTime destinationDisplay { frontText }"
                 + " serviceJourney { line { publicCode transportMode } } } } }";
@@ -90,8 +102,9 @@ final class Departures {
         try {
             JSONArray sps = new JSONObject(json).getJSONObject("data").getJSONArray("stopPlaces");
             Map<String, String> names = new LinkedHashMap<>();
-            for (String[] s : STOPS) names.put(s[0], s[1]);
-            for (String[] s : STOPS) {
+            String[][] list = active;
+            for (String[] s : list) names.put(s[0], s[1]);
+            for (String[] s : list) {
                 for (int i = 0; i < sps.length(); i++) {
                     JSONObject sp = sps.optJSONObject(i);
                     if (sp == null || !s[0].equals(sp.optString("id"))) continue;

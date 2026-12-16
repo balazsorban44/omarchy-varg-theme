@@ -20,7 +20,7 @@ final class NowPlaying {
 
     static volatile String title, artist, pkg;
     static volatile boolean playing, present;
-    static volatile Bitmap cover; // stylized
+    static volatile Bitmap cover; // album art at cover size
     private static String coverKey;
     static volatile long waveUntil; // song-change transition plays until then
     static final int SWAP_FRAMES = 8, SWAP_STEP_MS = 55;
@@ -111,66 +111,6 @@ final class NowPlaying {
         DeparturesWidget.renderAsync(c);
     }
 
-    /** Black square with the picture's edges traced in ember (Sobel on a softened copy). */
-    static Bitmap contours(Bitmap src, int n) {
-        Bitmap s = Bitmap.createScaledBitmap(src.copy(Bitmap.Config.ARGB_8888, false), n, n, true);
-        int[] px = new int[n * n];
-        s.getPixels(px, 0, n, 0, 0, n, n);
-        float[] l = new float[n * n];
-        for (int i = 0; i < px.length; i++) {
-            int p = px[i];
-            l[i] = (0.299f * ((p >> 16) & 255) + 0.587f * ((p >> 8) & 255) + 0.114f * (p & 255)) / 255f;
-        }
-        float[] b = new float[n * n]; // 3x3 box blur against dither/JPEG noise
-        for (int y = 0; y < n; y++)
-            for (int x = 0; x < n; x++) {
-                float sum = 0;
-                int k = 0;
-                for (int dy = -1; dy <= 1; dy++)
-                    for (int dx = -1; dx <= 1; dx++) {
-                        int xx = x + dx, yy = y + dy;
-                        if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
-                        sum += l[yy * n + xx];
-                        k++;
-                    }
-                b[y * n + x] = sum / k;
-            }
-        float[] g = new float[n * n];
-        float[] sorted = new float[(n - 2) * (n - 2)];
-        int si = 0;
-        for (int y = 1; y < n - 1; y++)
-            for (int x = 1; x < n - 1; x++) {
-                int i = y * n + x;
-                float gx = b[i - n + 1] + 2 * b[i + 1] + b[i + n + 1] - b[i - n - 1] - 2 * b[i - 1] - b[i + n - 1];
-                float gy = b[i + n - 1] + 2 * b[i + n] + b[i + n + 1] - b[i - n - 1] - 2 * b[i - n] - b[i - n + 1];
-                g[i] = (float) Math.sqrt(gx * gx + gy * gy);
-                sorted[si++] = g[i];
-            }
-        java.util.Arrays.sort(sorted);
-        float lo = Math.max(0.08f, sorted[(int) (sorted.length * 0.80f)]); // strongest ~20% of edges
-        float hi = Math.max(lo * 1.6f, sorted[(int) (sorted.length * 0.95f)]);
-        int ember = LockWallpaper.EMBER & 0xffffff;
-        for (int i = 0; i < px.length; i++) {
-            float t = Math.min(1f, Math.max(0f, (g[i] - lo) / (hi - lo)));
-            int a = Math.round(t * 255);
-            int r = (0x05 * (255 - a) + ((ember >> 16) & 255) * a) / 255;
-            int gg = (0x04 * (255 - a) + ((ember >> 8) & 255) * a) / 255;
-            int bb = (0x03 * (255 - a) + (ember & 255) * a) / 255;
-            px[i] = 0xff000000 | (r << 16) | (gg << 8) | bb;
-        }
-        Bitmap out = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
-        out.setPixels(px, 0, n, 0, 0, n, n);
-        if (false) { // the frame is drawn by the widget instead (it smeared grey into the swirl)
-            Canvas cv = new Canvas(out);
-            Paint f = new Paint();
-            f.setStyle(Paint.Style.STROKE);
-            f.setStrokeWidth(3);
-            f.setColor(LockWallpaper.LINE);
-            cv.drawRect(1.5f, 1.5f, n - 1.5f, n - 1.5f, f);
-        }
-        return out;
-    }
-
     /** Rune-style transport glyphs: angular strokes, square caps. */
     static void glyph(Canvas cv, String which, float cx, float cy, float s, int color, float stroke) {
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -224,7 +164,7 @@ final class NowPlaying {
      */
     private static void commit(Context app, String key, Bitmap art) {
         new Thread(() -> {
-            Bitmap old = cover, next = stylize(art, 236);
+            Bitmap old = cover, next = plain(art, 236);
             if (old != null && coverKey != null) {
                 waveUntil = android.os.SystemClock.uptimeMillis() + 60_000; // until done below
                 Bitmap[] frames = swirl(old, next, SWAP_FRAMES, 200);
@@ -242,33 +182,9 @@ final class NowPlaying {
         }, "varg-cover").start();
     }
 
-    /** Cover with more of the picture kept: an ember duotone of the photo, edges traced brighter. */
-    static Bitmap stylize(Bitmap src, int n) {
-        Bitmap edges = contours(src, n);
-        Bitmap s = Bitmap.createScaledBitmap(src.copy(Bitmap.Config.ARGB_8888, false), n, n, true);
-        int[] px = new int[n * n], ep = new int[n * n];
-        s.getPixels(px, 0, n, 0, 0, n, n);
-        edges.getPixels(ep, 0, n, 0, 0, n, n);
-        for (int i = 0; i < px.length; i++) {
-            int p = px[i];
-            float l = (0.299f * ((p >> 16) & 255) + 0.587f * ((p >> 8) & 255) + 0.114f * (p & 255)) / 255f;
-            // The photo itself, a little darker and half desaturated toward a warm grey,
-            // with the traced edges added in ember at half strength.
-            float k = 0.82f;
-            float wr = l * 255 * 1.08f, wg = l * 255 * 0.96f, wb = l * 255 * 0.86f; // warm grey
-            float r = (((p >> 16) & 255) * 0.5f + wr * 0.5f) * k;
-            float g = (((p >> 8) & 255) * 0.5f + wg * 0.5f) * k;
-            float b = ((p & 255) * 0.5f + wb * 0.5f) * k;
-            int e = ep[i];
-            float ea = (((e >> 16) & 255) - 5) / 250f * 0.5f; // edge strength 0..0.5
-            r = r * (1 - ea) + 255 * ea;
-            g = g * (1 - ea) + 90 * ea;
-            b = b * (1 - ea) + 54 * ea;
-            px[i] = 0xff000000 | (clamp8(r) << 16) | (clamp8(g) << 8) | clamp8(b);
-        }
-        Bitmap out = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888);
-        out.setPixels(px, 0, n, 0, 0, n, n);
-        return out;
+    /** The original artwork, just scaled to the cover size. */
+    static Bitmap plain(Bitmap src, int n) {
+        return Bitmap.createScaledBitmap(src.copy(Bitmap.Config.ARGB_8888, false), n, n, true);
     }
 
     /**
