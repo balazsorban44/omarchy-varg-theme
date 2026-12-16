@@ -34,7 +34,7 @@ runes and dithered live forest wallpapers. The wilder sibling of
 
 ![Varg Android lock and home screens](screenshots/android.png)
 
-![Screen recording: lock screen, home screen, song change](screenshots/android.gif)
+![Screen recording: now playing song change](screenshots/android.webp)
 
 ## Install
 
