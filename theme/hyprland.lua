@@ -18,3 +18,6 @@ hl.config({
     },
   },
 })
+
+-- The rune cursor's rings and fire move their own surfaces: no layer animation.
+hl.layer_rule({ match = { namespace = "rune-cursor.*" }, no_anim = true })

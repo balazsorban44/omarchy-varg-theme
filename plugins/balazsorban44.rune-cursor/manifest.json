@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "balazsorban44.rune-cursor",
+  "name": "Rune Cursor",
+  "version": "1.0.0",
+  "author": "balazsorban44",
+  "license": "MIT",
+  "description": "The rune cursor of balazsorban.com on the desktop: two rings of runes that trail the pointer, focus in on a click and burn while held",
+  "kinds": [
+    "panel"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "panel": "ui/Panel.qml"
+  }
+}

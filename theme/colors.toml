@@ -11,8 +11,8 @@ foreground = "#d7d3d0"
 background = "#0d0b09"
 
 # Selection colors
-selection_foreground = "#d7d3d0"
-selection_background = "#2f2722"
+selection_foreground = "#0d0b09"
+selection_background = "#ff5a36"
 
 # Background shades
 bg = "#0d0b09"

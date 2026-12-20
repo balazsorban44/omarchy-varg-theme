@@ -6,7 +6,7 @@ Norse: wolf) is Ulf's wilder sibling.
 
 ## What it changes, and only while it is active
 
-- Colors (`colors.toml`, identical to Ulf), window borders (`hyprland.lua`),
+- Colors (`colors.toml`, Ulf's palette with an ember text selection), window borders (`hyprland.lua`),
   shell surfaces (`shell.toml`), wallpapers (`backgrounds/`).
 - The bar, plugins and lock design, through the per-theme shell profile hook
   (`hooks/theme-set.d/05-shell-profile`, installed into
@@ -16,7 +16,8 @@ Norse: wolf) is Ulf's wilder sibling.
   `cloneSourceRestores` keys of `shell.json` are swapped.
 - Plugins used only by the Varg profile: `balazsorban44.varg-bar`,
   `balazsorban44.varg-slab`, `balazsorban44.navbar-wolf`,
-  `balazsorban44.varg-notifications`, `balazsorban44.varg-osd`, and the lock
+  `balazsorban44.varg-notifications`, `balazsorban44.varg-osd`,
+  `balazsorban44.rune-cursor`, and the lock
   design `~/.config/omarchy/lock-designs/Varg.qml` (`my-varg`).
 
 Tests: `bash tests/shell-profile.test.sh`.
@@ -67,6 +68,20 @@ them. Runes use the system's Noto Sans Runic.
   Omarchy build (`omarchy plugin update` would undo it; the patch and an
   upstream bug report are kept with the design docs).
 
+## Pointer and text selection
+
+These two are installed by hand and stay when you switch themes:
+
+- **Pointer:** the `varg-runes` cursor theme turns the arrow and the link hand
+  into the rune ᛒ. Everything else comes from Adwaita. Redraw it with
+  `cursors/make_cursor_theme.py cursors` (needs Pillow and Noto Sans Runic).
+- **Text selection in browsers:** `browser/ember-selection` is an unpacked
+  extension with one user style. Sites that set their own selection keep it.
+
+The rings and the fire are the `balazsorban44.rune-cursor` plugin, which is only
+on in the Varg profile. Its entry in `shell.json` takes `scale` (0.4 to 1.5),
+`idleFade` (seconds, 0 = never) and `fire` (true or false).
+
 ## Uninstall
 
 Order matters: the hook must not run with Varg's profile missing while Varg is
@@ -75,4 +90,4 @@ applied.
 1. Switch to another theme (`omarchy theme set ulf`).
 2. Remove the hook: `~/.config/omarchy/hooks/theme-set.d/05-shell-profile`.
 3. Then remove `~/.config/omarchy/shell-profiles/`, the `balazsorban44.varg-*`
-   plugins, `lock-designs/Varg.qml`, and this theme directory.
+   and `balazsorban44.rune-cursor` plugins, `lock-designs/Varg.qml`, and this theme directory.

@@ -22,6 +22,9 @@ runes and dithered live forest wallpapers. The wilder sibling of
   right-click for the cover card.
 - **Notifications and OSD** that drop from the slab.
 - **Lock screen** with a dot-matrix clock, stats and weekday runes.
+- **Rune cursor**: the pointer is the rune ᛒ inside two turning rings of runes.
+  Click and the rings close in; hold for a second and it burns.
+- **Ember text selection** in terminals, GTK apps and browsers.
 - **Isolated**: switching to another theme restores your normal bar and lock.
 
 ## Android
@@ -54,6 +57,21 @@ omarchy hook install theme-set theme/hooks/theme-set.d/05-shell-profile
 
 omarchy theme set varg
 ```
+
+**Pointer:** the rings come with the plugin, which reads clicks from
+`/dev/input`, so your user must be in the `input` group. For the rune in the middle, install
+the cursor theme and add `hl.env("XCURSOR_THEME", "varg-runes")` to
+`~/.config/hypr/looknfeel.lua`:
+
+```bash
+mkdir -p ~/.local/share/icons
+cp -r cursors/varg-runes ~/.local/share/icons/
+hyprctl setcursor varg-runes 24
+```
+
+**Text selection:** terminals follow the theme. For GTK apps, copy
+`theme/gtk.css` to `~/.config/gtk-3.0/` and `~/.config/gtk-4.0/`. For Chromium
+browsers, load `browser/ember-selection` as an unpacked extension.
 
 The lock screen needs [Lock Explorer](https://github.com/SirJul1337/omarchy-lock-explorer).
 On Omarchy 4.5.0 it also needs [this patch](docs/lock-explorer-user-designs.patch).

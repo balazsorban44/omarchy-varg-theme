@@ -1,0 +1,16 @@
+{
+  "manifest_version": 3,
+  "name": "Ember Selection",
+  "version": "1.0",
+  "description": "Orange text selection on every site that does not set its own",
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "css": ["selection.css"],
+      "css_origin": "user",
+      "run_at": "document_start",
+      "all_frames": true,
+      "match_about_blank": true
+    }
+  ]
+}
