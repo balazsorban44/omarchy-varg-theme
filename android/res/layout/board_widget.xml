@@ -7,37 +7,49 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="fitStart" />
+    <!-- The player on its own layer, so a swipe can slide it. The tap targets below stay
+         put: a target that moved with the finger would never see the drag. -->
+    <FrameLayout
+        android:id="@+id/player"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+        <ImageView
+            android:id="@+id/player_img"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:scaleType="fitStart" />
+        <!-- The cover is its own view so the song-change swirl can be streamed into it
+             frame by frame with cheap partial updates. 90dp at 6,3: see drawPlayer. -->
+        <ImageView
+            android:id="@+id/cover_img"
+            android:layout_width="90dp"
+            android:layout_height="90dp"
+            android:layout_marginStart="6dp"
+            android:layout_marginTop="3dp"
+            android:scaleType="fitXY" />
+    </FrameLayout>
     <!-- Tap targets over the drawn board; heights and widths are set at render. -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
-        <!-- Player row (sizes match DeparturesWidget.drawPlayer): cover 90dp at 6,6;
-             title, artist, then the controls under the text, right-aligned. -->
+        <!-- Player row (sizes match DeparturesWidget.drawPlayer): title, artist, then the
+             controls under the text, right-aligned. -->
         <FrameLayout
             android:id="@+id/hit_music"
             android:layout_width="match_parent"
             android:layout_height="0dp">
-            <FrameLayout android:id="@+id/hit_open" android:layout_width="match_parent" android:layout_height="match_parent" />
+            <Switch android:id="@+id/hit_open" style="@style/SwipeTarget" android:layout_width="match_parent" android:layout_height="match_parent" />
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="32dp"
                 android:layout_gravity="end|top"
-                android:layout_marginTop="64dp"
+                android:layout_marginTop="61dp"
                 android:orientation="horizontal">
-                <FrameLayout android:id="@+id/hit_prev" android:layout_width="56dp" android:layout_height="match_parent" />
-                <FrameLayout android:id="@+id/hit_play" android:layout_width="56dp" android:layout_height="match_parent" />
-                <FrameLayout android:id="@+id/hit_next" android:layout_width="56dp" android:layout_height="match_parent" />
+                <Switch android:id="@+id/hit_prev" style="@style/SwipeTarget.Button" android:layout_width="56dp" android:layout_height="match_parent" />
+                <Switch android:id="@+id/hit_play" style="@style/SwipeTarget.Button" android:layout_width="56dp" android:layout_height="match_parent" />
+                <Switch android:id="@+id/hit_next" style="@style/SwipeTarget.Button" android:layout_width="56dp" android:layout_height="match_parent" />
             </LinearLayout>
-            <!-- The cover is its own view so the song-change swirl can be streamed into it
-                 frame by frame with cheap partial updates. -->
-            <ImageView
-                android:id="@+id/cover_img"
-                android:layout_width="90dp"
-                android:layout_height="90dp"
-                android:layout_marginStart="6dp"
-                android:layout_marginTop="6dp"
-                android:scaleType="fitXY" />
         </FrameLayout>
         <FrameLayout
             android:id="@+id/hit_body"

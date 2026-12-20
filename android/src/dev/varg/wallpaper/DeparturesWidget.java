@@ -108,7 +108,7 @@ public class DeparturesWidget extends AppWidgetProvider {
 
     static synchronized void render(Context c) {
         // A cover swirl is streaming: a full render now would cut it; the swirl renders after.
-        if (NowPlaying.waving()) return;
+        if (NowPlaying.waving() || PlayerSwipe.busy()) return;
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = m.getAppWidgetIds(new ComponentName(c, DeparturesWidget.class));
         if (ids.length == 0) return;
@@ -129,14 +129,22 @@ public class DeparturesWidget extends AppWidgetProvider {
             int wdp = Math.max(200, o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, 300));
             int hdp = Math.max(120, o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 260));
             float[] split = new float[2]; // bottom of the player row, bottom of the body log
-            Bitmap bmp = draw(c, stops, Math.round(wdp * dens), Math.round(hdp * dens), dens, split);
+            int w = Math.round(wdp * dens), h = Math.round(hdp * dens);
+            Bitmap player = null;
+            if (NowPlaying.visible()) { // same size as the board, so both scale alike
+                player = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                split[0] = drawPlayer(c, new Canvas(player), w, dens);
+            }
+            Bitmap bmp = draw(c, stops, w, h, dens, split);
             RemoteViews v = new RemoteViews(c.getPackageName(), layout);
             v.setImageViewBitmap(img, bmp);
             // Split where the body log ends: top opens Oura, the rest Ruter.
             v.setViewLayoutHeight(hitMusic, split[0] / dens, android.util.TypedValue.COMPLEX_UNIT_DIP);
             v.setViewLayoutHeight(hitBody, (split[1] - split[0]) / dens, android.util.TypedValue.COMPLEX_UNIT_DIP);
             int coverImg = c.getResources().getIdentifier("cover_img", "id", pkg);
-            v.setImageViewBitmap(coverImg, NowPlaying.visible() ? NowPlaying.cover : null);
+            v.setImageViewBitmap(c.getResources().getIdentifier("player_img", "id", pkg), player);
+            v.setImageViewBitmap(coverImg, player != null ? NowPlaying.cover : null);
+            PlayerSwipe.reset(c, v);
             if (NowPlaying.pkg != null) {
                 launch(c, v, hitOpen, NowPlaying.pkg, 4);
             }
@@ -194,10 +202,9 @@ public class DeparturesWidget extends AppWidgetProvider {
         float ic = BodyWidget.COL_ICON * d, x0 = 2 * d, xd = ic + 20 * d, x1 = w - 2 * d;
         line.setTextAlign(Paint.Align.CENTER);
         long now = System.currentTimeMillis();
-        float mTop = drawPlayer(c, cv, w, d);
-        split[0] = mTop;
-        float top = BodyWidget.drawStats(c, cv, x0, mTop, w, d) + 10 * d;
-        split[1] = top - 5 * d;
+        float mTop = split[0];
+        float top = BodyWidget.drawStats(c, cv, x0, mTop, w, d) + 7 * d;
+        split[1] = top - 3 * d;
         float sh = BodyWidget.ICON * d; // same frame and scale as the heart
         BodyWidget.icon(c, cv, "skis.png", new android.graphics.RectF(ic - sh / 2, top, ic + sh / 2, top + sh));
         top += sh;
@@ -206,17 +213,19 @@ public class DeparturesWidget extends AppWidgetProvider {
             return bmp;
         }
 
-        // A stop name line, then rows; rows per stop shrink to fit the height.
-        float rowH = 17 * d, headH = 17 * d, lineW = 28 * d;
+        // A stop name line, then rows. To fit the height the lines first move closer, then
+        // the rows per stop go down.
         float minCol = Math.max(mins.measureText("88"), mins.measureText("NÅ")) + 12 * d;
         float minW = 2 * minCol;
-        int perStop = 4;
-        while (perStop > 1 && top + stops.size() * (headH + perStop * rowH) > h - 2 * d) perStop--;
+        int perStop = 2;
+        float room = h - 2 * d - top;
+        while (perStop > 1 && stops.size() * (1 + perStop) * 14 * d > room) perStop--;
+        float rowH = Math.max(14 * d, Math.min(17 * d, room / (stops.size() * (1 + perStop))));
 
         float y = top;
         for (Departures.Stop s : stops) {
-            y += headH;
-            cv.drawText(s.name, x0, y - 3 * d, label);
+            y += rowH;
+            cv.drawText(ellipsize(s.name, label, x1 - x0), x0, y - d, label);
             int n = 0;
             for (Departures.Row r : s.rows) {
                 if (n++ >= perStop) break;
@@ -236,12 +245,11 @@ public class DeparturesWidget extends AppWidgetProvider {
 
     /** Player row (stylized cover, title, artist, rune transport under the text). Returns its bottom. */
     static float drawPlayer(Context c, Canvas cv, int w, float d) {
-        if (!NowPlaying.visible()) return 0;
         Typeface dot = new Typeface.Builder(c.getAssets(), "doto.ttf").setFontVariationSettings("'wght' 900").build();
-        // Must match board_widget.xml: cover 90dp at (6, 6) (Niagara's player: ~88dp on
-        // screen after the host's slight downscale), text column from 109dp. The 6dp inset
+        // Must match board_widget.xml: cover 90dp at (6, 3) (Niagara's player: ~88dp on
+        // screen after the host's slight downscale), text column from 109dp. The inset
         // keeps the sharp corner clear of the launcher's rounded clip on the widget.
-        float cs = 90 * d, top = 6 * d, x0 = 6 * d, x1 = w - 2 * d;
+        float cs = 90 * d, top = 3 * d, x0 = 6 * d, x1 = w - 2 * d;
         // The cover itself is the cover_img view; only an empty frame is drawn without art.
         RectF cr = new RectF(x0, top, x0 + cs, top + cs);
         if (NowPlaying.cover == null) {
@@ -272,7 +280,7 @@ public class DeparturesWidget extends AppWidgetProvider {
         NowPlaying.glyph(cv, "prev", cPrev, cy, gs, LockWallpaper.FG, sw);
         NowPlaying.glyph(cv, NowPlaying.playing ? "pause" : "play", cPlay, cy, gs * 1.15f, LockWallpaper.FG, sw);
         NowPlaying.glyph(cv, "next", cNext, cy, gs, LockWallpaper.FG, sw);
-        return top + cs + 16 * d;
+        return top + cs + 6 * d;
     }
 
     static String ellipsize(String s, Paint p, float max) {

@@ -6,13 +6,21 @@ The Varg theme on a Pixel 10 Pro (1080x2410, Android 17), as one small app:
   ember forest loop is drawn with GLES. While the keyguard is up, it adds the field-log overlay
   (a port of `lock-designs/Varg.qml`: Doto clock, battery / weather / week / uptime and the
   weekday runes). The same engine runs on both screens, so the video carries on through unlock
-  and only the overlay fades. Tilt parallax moves the clip in whole pixels, and the ember edge
-  line (`edge.py`, traced from the panel outline in `display-shape.txt`) stays fixed on top.
+  and only the overlay fades. Tilt parallax moves the clip in whole pixels. The ember edge
+  line (`edge.py`, traced from the panel outline in `display-shape.txt`) gathers along the
+  highest edge of the screen. It is an even frame when the phone lies flat, and held at 45
+  degrees it runs from the top down to a third of the height.
+  Touch the launcher and it burns under the finger, following it, with the fire of the
+  desktop's rune cursor (`assets/fire.frag`).
 - **Varg board** (`DeparturesWidget`): one widget, because Niagara has one widget slot.
   - Now playing for Spotify / YouTube Music, with a traced cover, rune controls, and a swirl
-    on song change.
+    on song change. Swipe it off either way to pause and hide it until the next play. This
+    needs the Varg wallpaper on the home screen, which is where the touches come from
+    (`PlayerSwipe`).
   - The Oura body log.
-  - Live Entur departures from Torshovparken, Københavngata and Nybrua.
+  - Live Entur departures from the three closest stops, two rows each, without airport buses.
+    The location goes to Entur with four decimals (~10 m). Without a fix: Torshovparken,
+    Københavngata and Nybrua.
   - Tapping a section opens its app.
 - **Icon pack**: rune icons (`icons-src/*.svg`, rendered into `res/drawable-nodpi`), mapped
   in `res/xml/appfilter.xml`. Unmapped apps get a dark disc backplate.
@@ -22,7 +30,7 @@ No Gradle: `build.sh` uses aapt2, javac, d8 and apksigner from `~/Android/Sdk`
 (platforms;android-36, build-tools;36.0.0), with JDK 21 from mise.
 
 ```bash
-./render-assets.sh   # graded clips (grade.py), posters and edge.png from ~/.config/omarchy/themes/varg
+./render-assets.sh   # graded clips (grade.py), posters and edge*.png from ~/.config/omarchy/themes/varg
                      # OUT=dir renders the clips elsewhere, so a build never packs a half-written one
 ./build.sh           # -> varg.apk, signed with varg.keystore (gitignored; keep it,
                      #    updates must be signed with the same key)
@@ -35,8 +43,9 @@ adb -s <pixel> install -r varg.apk
 P=dev.varg.wallpaper
 # Wallpaper on lock + home without the picker (uses the shell's SET_WALLPAPER_COMPONENT):
 adb shell am instrument -w --no-hidden-api-checks -e which shared $P/.Apply
-# Weather (Open-Meteo, coarse location rounded to 0.1 degrees):
+# Weather (Open-Meteo, location rounded to 0.1 degrees) and the closest stops (Entur):
 adb shell pm grant $P android.permission.ACCESS_COARSE_LOCATION
+adb shell pm grant $P android.permission.ACCESS_FINE_LOCATION
 adb shell pm grant $P android.permission.ACCESS_BACKGROUND_LOCATION
 # Now playing reads media sessions, which needs notification access:
 adb shell cmd notification allow_listener $P/$P.MediaListener

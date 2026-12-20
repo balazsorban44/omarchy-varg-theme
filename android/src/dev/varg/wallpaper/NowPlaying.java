@@ -20,6 +20,7 @@ final class NowPlaying {
 
     static volatile String title, artist, pkg;
     static volatile boolean playing, present;
+    private static volatile boolean closed; // swiped away, until something starts to play
     static volatile Bitmap cover; // album art at cover size
     private static String coverKey;
     static volatile long waveUntil; // song-change transition plays until then
@@ -67,9 +68,16 @@ final class NowPlaying {
         }
     }
 
+    /** Swiped away: pause, and stay hidden until the next play. */
+    static void close(Context c) {
+        closed = true;
+        MediaController mc = controller(c);
+        if (mc != null && isPlaying(mc)) mc.getTransportControls().pause();
+    }
+
     /** Shown while playing, and for a while after a pause; hidden with no session. */
     static boolean visible() {
-        return present && (playing || android.os.SystemClock.uptimeMillis() - lastPlayingMs < HIDE_AFTER_MS);
+        return present && !closed && (playing || android.os.SystemClock.uptimeMillis() - lastPlayingMs < HIDE_AFTER_MS);
     }
 
     static void update(Context c, MediaController mc) {
@@ -81,6 +89,7 @@ final class NowPlaying {
             pkg = mc.getPackageName();
             boolean was = playing;
             playing = isPlaying(mc);
+            if (playing && !was) closed = false;
             if (playing || was) lastPlayingMs = android.os.SystemClock.uptimeMillis();
             if (!playing) { // re-check once the hide delay has passed
                 Context app = c.getApplicationContext();

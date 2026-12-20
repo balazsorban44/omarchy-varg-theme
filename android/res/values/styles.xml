@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A tap target that also reports drags (see PlayerSwipe). RTL puts the thumb at the
+         left edge, and without a track it stays there in both states. -->
+    <style name="SwipeTarget">
+        <item name="android:layoutDirection">rtl</item>
+        <item name="android:gravity">top</item>
+        <item name="android:padding">0dp</item>
+        <item name="android:checked">true</item>
+        <item name="android:background">@null</item>
+        <item name="android:track">@null</item>
+        <item name="android:thumb">@drawable/swipe_thumb</item>
+        <item name="android:showText">false</item>
+    </style>
+    <style name="SwipeTarget.Button">
+        <item name="android:thumb">@drawable/swipe_thumb_button</item>
+    </style>
+</resources>

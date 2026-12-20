@@ -3,7 +3,6 @@ package dev.varg.wallpaper;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.location.Location;
-import android.location.LocationManager;
 import android.util.Log;
 
 import org.json.JSONObject;
@@ -15,7 +14,7 @@ import java.net.URL;
 import java.util.Locale;
 
 /**
- * Current weather from Open-Meteo (no key). Location is the last known coarse fix,
+ * Current weather from Open-Meteo (no key). Location is the last known fix,
  * rounded to 0.1° (~10 km) before it leaves the phone. Cached for 30 minutes.
  */
 final class Weather {
@@ -41,7 +40,7 @@ final class Weather {
     /** Blocking; call off the main thread. Returns true when the cache changed. */
     static boolean refresh(Context c) {
         try {
-            Location loc = lastKnown(c);
+            Location loc = Whereabouts.lastKnown(c);
             if (loc == null) {
                 Log.w(LockWallpaper.TAG, "weather: no location");
                 return false;
@@ -70,20 +69,6 @@ final class Weather {
             Log.w(LockWallpaper.TAG, "weather failed: " + e);
             return false;
         }
-    }
-
-    private static Location lastKnown(Context c) {
-        LocationManager lm = c.getSystemService(LocationManager.class);
-        Location best = null;
-        for (String p : new String[]{LocationManager.FUSED_PROVIDER, LocationManager.NETWORK_PROVIDER,
-                LocationManager.GPS_PROVIDER, LocationManager.PASSIVE_PROVIDER}) {
-            try {
-                Location l = lm.getLastKnownLocation(p);
-                if (l != null && (best == null || l.getTime() > best.getTime())) best = l;
-            } catch (SecurityException | IllegalArgumentException ignored) {
-            }
-        }
-        return best;
     }
 
     // WMO weather codes -> Elder Futhark: Sowilo sun, Hagalaz hail/snow, Laguz water,

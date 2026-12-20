@@ -2,14 +2,16 @@
 
 The line hugs the right screen edge at full width, then thins out through the
 rounded corners and a little way along the top and bottom edges until it fades.
-Both the lock wallpaper (drawn as a bitmap) and the home clips (ffmpeg overlay)
-use this one file.
+The still lock wallpaper draws it as a bitmap. The live wallpaper moves the line with the
+tilt, so it draws its own from a second file, FIELD.png: each pixel's signed distance to
+the panel outline, as gray = 32 + 16 * px. Its shader (FRAG_EDGE in HomeWallpaper) repeats
+WIDTH, EXTEND, TAPER and the corner extent: change them in both.
 
 The corner is not a circle: it follows the panel outline from
 `cmd overlay lookup android android:string/config_mainDisplayShape`, saved in
 display-shape.txt (an SVG-like path in panel pixels, 1280 wide on the Pixel 10 Pro).
 
-usage: uv run --with numpy --with pillow --with scipy edge.py OUT.png [W H]
+usage: uv run --with numpy --with pillow --with scipy edge.py OUT.png [FIELD.png]
 """
 import re
 import sys
@@ -20,7 +22,7 @@ from PIL import Image, ImageDraw
 from scipy.ndimage import distance_transform_edt
 
 out = sys.argv[1]
-W, H = (int(v) for v in sys.argv[2:4]) if len(sys.argv) >= 4 else (1080, 2410)
+W, H = 1080, 2410
 PANEL_W = 1280
 WIDTH = 6.0      # px, along the straight edge
 EXTEND = 170.0   # px past the corner along the top/bottom edge, where the line ends
@@ -101,3 +103,14 @@ rgba[..., 0], rgba[..., 1], rgba[..., 2] = EMBER
 rgba[:, x0:, 3] = np.round(alpha * 255).astype(np.uint8)
 Image.fromarray(rgba, "RGBA").save(out, optimize=True)
 print(f"{out}: {W}x{H}")
+
+if len(sys.argv) > 2:
+    img = Image.new("L", ((W + 2) * SS, (H + 2) * SS), 0)   # 1 px of off-screen all round
+    ImageDraw.Draw(img).polygon([((x + 1) * SS, (y + 1) * SS) for x, y in pts], fill=255)
+    inside = np.asarray(img) > 127
+    inside = inside & np.pad(np.ones((H * SS, W * SS), bool), SS)
+    signed = np.where(inside, distance_transform_edt(inside) - 0.5, 0.5 - distance_transform_edt(~inside)) / SS
+    signed = signed.reshape(H + 2, SS, W + 2, SS).mean(axis=(1, 3))[1:-1, 1:-1]
+    # The path's rounding errors add up to 1.5 px by the left side; the panel is symmetric.
+    signed[:, :W // 2] = signed[:, :W // 2 - 1:-1]
+    Image.fromarray(np.clip(np.round(32 + 16 * signed), 0, 255).astype(np.uint8), "L").save(sys.argv[2], optimize=True)

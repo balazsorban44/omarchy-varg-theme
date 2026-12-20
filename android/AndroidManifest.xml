@@ -6,10 +6,12 @@
 
     <uses-sdk android:minSdkVersion="34" android:targetSdkVersion="36" />
     <uses-feature android:name="android.software.live_wallpaper" android:required="true" />
-    <!-- Lock-screen weather from Open-Meteo, coarse location rounded to 0.1 degree -->
+    <!-- Lock-screen weather from Open-Meteo (location rounded to 0.1 degree) and the
+         closest stops from Entur, which need the fine location -->
     <uses-permission android:name="android.permission.INTERNET" />
     <queries><package android:name="no.ruter.reise" /><package android:name="com.ouraring.oura" /><package android:name="com.spotify.music" /><package android:name="com.google.android.apps.youtube.music" /></queries>
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
 
     <application

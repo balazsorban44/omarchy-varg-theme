@@ -1,0 +1,5 @@
+<!-- Invisible. Wider than the widget, so a drag can start anywhere on the Switch. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <size android:width="500dp" android:height="96dp" />
+    <solid android:color="#00000000" />
+</shape>

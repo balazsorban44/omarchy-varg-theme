@@ -9,7 +9,7 @@ T=${VARG_THEME:-$HOME/.config/omarchy/themes/varg}
 mkdir -p assets
 OUT=${OUT:-assets} # clips and posters; render elsewhere while a build reads assets/
 mkdir -p "$OUT"
-uv run -q --with numpy --with pillow --with scipy python -I edge.py assets/edge.png
+uv run -q --with numpy --with pillow --with scipy python -I edge.py assets/edge.png assets/edge-field.png
 # 12 source px (24 screen px) of margin each side for the tilt parallax; the edge line is
 # drawn by the wallpaper on top, so it stays put while the forest moves.
 VF="scale=1128:2400:flags=neighbor,pad=1128:2410:0:4:color=0x050403,format=yuv420p"
