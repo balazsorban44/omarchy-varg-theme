@@ -40,7 +40,7 @@ TOC_ENTRY = 12
 
 
 def render(size, font_px):
-    """Premultiplied ARGB pixels of the rune, its ink centred on the hotspot."""
+    """Premultiplied ARGB pixels of the rune, its ink centred in the image."""
     n = SUPERSAMPLE
     big = size * n
     mask = Image.new("L", (big, big), 0)
@@ -55,14 +55,19 @@ def render(size, font_px):
     return [(a << 24) | sum(round(c * a / 255) << shift for c, shift in zip(EMBER, (16, 8, 0))) for a in coverage]
 
 
+def tip(pixels, size):
+    """The top left tip of the rune's ink, which is the hotspot."""
+    inked = [i for i, p in enumerate(pixels) if p >> 24 > 100]
+    return min(i % size for i in inked), min(i // size for i in inked)
+
+
 def encode(font_px):
-    """One cursor file: one image per nominal size, hotspot at its centre."""
+    """One cursor file: one image per nominal size, hotspot at its top left tip."""
     chunks = []
     for size in SIZES:
-        header = struct.pack(
-            "<9I", IMAGE_HEADER, IMAGE_TYPE, size, 1, size, size, size // 2, size // 2, 0
-        )
-        chunks.append((size, header + struct.pack("<%dI" % (size * size), *render(size, font_px))))
+        pixels = render(size, font_px)
+        header = struct.pack("<9I", IMAGE_HEADER, IMAGE_TYPE, size, 1, size, size, *tip(pixels, size), 0)
+        chunks.append((size, header + struct.pack("<%dI" % (size * size), *pixels)))
     position = FILE_HEADER + TOC_ENTRY * len(chunks)
     toc = b""
     body = b""
@@ -192,7 +197,7 @@ def check(outdir):
         if tuple(img[0] for img in images) != SIZES:
             problems.append("%s: sizes are %s" % (name, [img[0] for img in images]))
         for nominal, w, h, xhot, yhot, _, pixels in images:
-            if (w, h) != (nominal, nominal) or (xhot, yhot) != (nominal // 2, nominal // 2):
+            if (w, h) != (nominal, nominal) or (xhot, yhot) != tip(pixels, nominal):
                 problems.append("%s %d: image %dx%d hotspot %d,%d" % (name, nominal, w, h, xhot, yhot))
             if pixels[0] != 0:
                 problems.append("%s %d: corner is not transparent" % (name, nominal))
@@ -200,9 +205,9 @@ def check(outdir):
                 problems.append("%s %d: a pixel is not premultiplied" % (name, nominal))
             xs = [i % w for i, p in enumerate(pixels) if p >> 24 > 100]
             ys = [i // w for i, p in enumerate(pixels) if p >> 24 > 100]
-            off = max(abs((min(v) + max(v) + 1) / 2 - hot) for v, hot in ((xs, xhot), (ys, yhot)))
+            off = max(abs((min(v) + max(v) + 1) / 2 - hot) for v, hot in ((xs, w / 2), (ys, h / 2)))
             if off > 1:
-                problems.append("%s %d: rune is %.1f px off the hotspot" % (name, nominal, off))
+                problems.append("%s %d: rune is %.1f px off the centre" % (name, nominal, off))
     target = os.path.join(outdir, THEME + "-preview.png")
     with open(target, "wb") as handle:
         handle.write(preview(root))

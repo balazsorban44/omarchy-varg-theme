@@ -60,7 +60,12 @@ Item {
   // ring (about 58 out) at the furthest it can trail behind the pointer.
   readonly property real outerLeash: 22 * runeScale
   readonly property real innerLeash: 14 * runeScale
-  readonly property int half: Math.ceil((58 + 22) * runeScale) + 2
+  readonly property int half: Math.ceil((58 + 22 + 9) * runeScale) + 2
+  // The pointer is the top left tip of the B, so its middle, which the rings
+  // and the fire surround, is this far down and to the right. Half the ink of
+  // the 24 px rune; the cursor theme matches at cursor size 24 and scale 0.75.
+  readonly property real tipX: 4.1 * runeScale
+  readonly property real tipY: 8.25 * runeScale
 
   // The fire's window, in the same pixels: fire.frag is drawn for 140 x 230 at a
   // rune scale of 0.75, with the bed 30 up from the bottom.
@@ -108,10 +113,7 @@ Item {
   property real alpha: 0
 
   property bool down: false
-  property bool dragged: false
   property real downAt: 0
-  property real downX: 0
-  property real downY: 0
   // A press shows for at least this long, so a short click is a whole motion.
   property real pressUntil: 0
   property real lastActivity: 0
@@ -163,12 +165,8 @@ Item {
       lastY = y
       return
     }
-    // A drag or a selection: the rune would only cover what is being selected.
-    if (down && !dragged && Math.hypot(x - downX, y - downY) > 4) {
-      dragged = true
-      fireTimer.stop()
-      stopFeeding()
-    }
+    // A fire that is still fed is dragged along.
+    if (down && fireAlive && fireReleased < 0) moveFire()
     lastActivity = Date.now()
     wake()
   }
@@ -177,10 +175,7 @@ Item {
     var now = Date.now()
     down = isDown
     if (isDown) {
-      dragged = false
       downAt = now
-      downX = pointerX
-      downY = pointerY
       pressUntil = now + 110
       fireTimer.restart()
     } else {
@@ -313,9 +308,9 @@ Item {
     innerScale = settle(innerScale, pressing ? 0.55 : 1, pressing ? 22 : 10, dt)
     outerScale = settle(outerScale, pressing ? 0.5 : 1, pressing ? 22 : 10, dt)
 
-    var heating = down && !dragged && now - downAt > 350
+    var heating = down && now - downAt > 350
     if (heating) heat = Math.min(1, heat + dt / 2.2)
-    else heat = Math.max(0, heat - dt / (down && dragged ? 0.12 : 0.9))
+    else heat = Math.max(0, heat - dt / 0.9)
 
     var target = idleFade > 0 && idle >= idleFade * 1000 ? 0 : 1
     var fadeIn = Style.duration(120) / 1000, fadeOut = Style.duration(500) / 1000
@@ -364,17 +359,22 @@ Item {
 
   function lightFire() {
     if (!fireEnabled || !animated || suppressed || !havePosition) return
-    var s = screenAt(pointerX, pointerY)
-    if (!s) return
-    fireScreen = s
-    // Lit where the pointer is and left there: the pointer may move on.
-    fireMarginX = Math.round(pointerX) - s.x - Math.round(fireW / 2)
-    fireMarginY = Math.round(pointerY) - s.y - Math.round(fireH - 30 * fireW / 140)
+    if (!moveFire()) return
     fireSeed = Math.random()
     fireHeld = 0
     fireReleased = -1
     fireAlive = true
     fireFrames.running = true
+  }
+
+  // Under the pointer while fed; left where it was once let go.
+  function moveFire() {
+    var s = screenAt(pointerX, pointerY)
+    if (!s) return false
+    fireScreen = s
+    fireMarginX = Math.round(pointerX + tipX) - s.x - Math.round(fireW / 2)
+    fireMarginY = Math.round(pointerY + tipY) - s.y - Math.round(fireH - 30 * fireW / 140)
+    return true
   }
 
   // The flames break off the bed, keep rising and cool away.
@@ -405,7 +405,7 @@ Item {
   Timer {
     id: fireTimer
     interval: 1000
-    onTriggered: if (root.down && !root.dragged) root.lightFire()
+    onTriggered: if (root.down) root.lightFire()
   }
 
   FrameAnimation {
@@ -565,7 +565,10 @@ Item {
 
     Item {
       id: stage
-      anchors.fill: parent
+      x: root.tipX
+      y: root.tipY
+      width: parent.width
+      height: parent.height
       opacity: 0
 
       Ring {

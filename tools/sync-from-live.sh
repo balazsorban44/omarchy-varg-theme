@@ -9,7 +9,7 @@ live="${OMARCHY_CONFIG:-$HOME/.config/omarchy}"
 rsync -a --delete --exclude '.git' "$live/themes/varg/" "$repo/theme/"
 
 mkdir -p "$repo/plugins"
-for p in varg-bar varg-slab varg-notifications varg-osd navbar-wolf spotify-now-playing rune-cursor; do
+for p in varg-bar varg-slab varg-notifications varg-osd navbar-wolf spotify-now-playing rune-cursor wolf; do
   # P /LICENSE: the repo keeps a LICENSE in some plugins that the live copy
   # lacks; --delete must not remove it.
   rsync -a --delete --filter 'P /LICENSE' --exclude '__pycache__' --exclude '.pytest_cache' \

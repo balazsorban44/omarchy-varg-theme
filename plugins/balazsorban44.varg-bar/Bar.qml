@@ -109,6 +109,12 @@ Item {
   readonly property bool vargWingsOpen: vargWingsHovered || vargWingCloseDelay.running || activePopout !== null || barDragSource !== null
   onVargWingsHoveredChanged: if (!vargWingsHovered) vargWingCloseDelay.restart()
   Timer { id: vargWingCloseDelay; interval: 400 }
+  // The tray drawer closes as soon as the pointer leaves it, which pulls every
+  // widget past it back from under the pointer. Once opened, hold it open
+  // until the pointer has left the wings.
+  property bool vargTrayLatched: false
+  readonly property bool vargWingsInUse: vargWingsHovered || vargWingCloseDelay.running
+  onVargWingsInUseChanged: if (!vargWingsInUse) vargTrayLatched = false
   // The lock plugin forgets a runtime design on every shell start, and this bar
   // only loads while Varg is active: re-apply Varg's lock design from here.
   Timer {
@@ -155,6 +161,7 @@ Item {
   // An open panel from a widget in the tray section keeps the tray's drawer
   // open, so the panel's widget stays on screen under it.
   readonly property bool traySectionPopoutOpen: {
+    if (vargTrayLatched) return true
     var owner = activePopout
     if (!owner) return false
     for (var i = 0; i < moduleSlots.length; i++) {
@@ -3028,6 +3035,13 @@ Item {
     // The tray, or a clone of it, hosts the tray section in its drawer; one
     // inside the drawer does not, so the section never holds itself.
     readonly property bool hostsTraySection: region !== "tray" && !!activeItem && "sectionHost" in activeItem
+    Connections {
+      target: slot.hostsTraySection ? slot.activeItem : null
+      ignoreUnknownSignals: true
+      function onExpandedChanged() {
+        if (slot.activeItem.expanded && root.vargWingsHovered) root.vargTrayLatched = true
+      }
+    }
     // Its drawer section is outlined while a widget that could go in it is
     // dragged on this bar, as the center box is.
     readonly property bool traySectionShown: hostsTraySection && root.traySectionDragActive && root.sameWindow(root.barDragWindow, window)

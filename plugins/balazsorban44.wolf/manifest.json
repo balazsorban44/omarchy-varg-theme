@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "balazsorban44.wolf",
+  "name": "Wolf",
+  "version": "1.0.0",
+  "author": "balazsorban44",
+  "license": "MIT",
+  "description": "The small pixel wolf from balazsorban.com, on the bottom edge of the screen",
+  "kinds": ["panel"],
+  "keepLoaded": true,
+  "entryPoints": { "panel": "Wolf.qml" }
+}

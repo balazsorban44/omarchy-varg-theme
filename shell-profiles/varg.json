@@ -1,6 +1,6 @@
 {
   "bar": {
-    "background": "glassy",
+    "background": "opaque",
     "id": "balazsorban44.varg-bar",
     "layout": {
       "center": [
@@ -113,8 +113,8 @@
       "id": "io.github.marko-builds.borealis"
     },
     {
-      "id": "io.github.sirjul1337.lock-explorer",
-      "design": "my-varg"
+      "design": "my-varg",
+      "id": "io.github.sirjul1337.lock-explorer"
     },
     {
       "id": "balazsorban44.varg-notifications"

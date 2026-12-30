@@ -24,6 +24,8 @@ runes and dithered live forest wallpapers. The wilder sibling of
 - **Lock screen** with a dot-matrix clock, stats and weekday runes.
 - **Rune cursor**: the pointer is the rune ᛒ inside two turning rings of runes.
   Click and the rings close in; hold for a second and it burns.
+- **Desktop wolf**: the small wolf of balazsorban.com on the bottom edge of the
+  screen. It follows the pointer, howls on a left click and sleeps when left alone.
 - **Ember text selection** in terminals, GTK apps and browsers.
 - **Isolated**: switching to another theme restores your normal bar and lock.
 
@@ -67,6 +69,13 @@ the cursor theme and add `hl.env("XCURSOR_THEME", "varg-runes")` to
 mkdir -p ~/.local/share/icons
 cp -r cursors/varg-runes ~/.local/share/icons/
 hyprctl setcursor varg-runes 24
+```
+
+**Wolf:** run `omarchy plugin enable balazsorban44.wolf`, and for the howl add
+this to `~/.config/hypr/bindings.lua`:
+
+```lua
+hl.bind("mouse:272", hl.dsp.global("wolf:howl"), { non_consuming = true })
 ```
 
 **Text selection:** terminals follow the theme. For GTK apps, copy
